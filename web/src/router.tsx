@@ -1,4 +1,5 @@
 import { createRootRoute, createRoute, createRouter, Link, Outlet } from "@tanstack/react-router";
+import { useMe } from "./me";
 import { Commands } from "./pages/Commands";
 import { Dashboard } from "./pages/Dashboard";
 import { GuildLayout } from "./pages/GuildLayout";
@@ -11,16 +12,20 @@ import { Moderation } from "./pages/guild/Moderation";
 import { Shop } from "./pages/guild/Shop";
 import { Home } from "./pages/Home";
 import { Privacy } from "./pages/Privacy";
+import { Owner } from "./pages/Owner";
 import { Terms } from "./pages/Terms";
 
 function Layout() {
+  const me = useMe();
   return (
     <>
       <header className="nav">
-        <Link to="/" className="brand">DakarBot</Link>
+        <Link to="/" className="brand">Dakar<span>Bot</span></Link>
         <nav>
           <Link to="/commands">Commands</Link>
           <Link to="/dashboard">Dashboard</Link>
+          {me.data?.owner && <Link to="/owner">Owner</Link>}
+          {me.data?.user.avatar_url && <img className="avatar" src={me.data.user.avatar_url} alt={me.data.user.name} />}
         </nav>
       </header>
       <main>
@@ -51,6 +56,7 @@ const routeTree = root.addChildren([
   page("/privacy", Privacy),
   page("/terms", Terms),
   page("/dashboard", Dashboard),
+  page("/owner", Owner),
   guildRoute.addChildren([
     tab("/", General),
     tab("/automod", Automod),

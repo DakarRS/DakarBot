@@ -33,6 +33,7 @@ async def me(user: CurrentUser, bot: Bot) -> dict[str, Any]:
     return {
         "user": {"id": str(user.id), "name": user.username, "avatar_url": user.avatar_url},
         "guilds": [guild_summary(g) for g in sorted(guilds, key=lambda g: g.name.lower())],
+        "owner": await bot.is_owner(user),
         "invite_url": build_invite_url(bot.application_id) if bot.application_id else None,
     }
 
@@ -42,6 +43,7 @@ async def guild_overview(managed: ManagedGuild) -> dict[str, Any]:
     guild = managed.guild
     return {
         **guild_summary(guild),
+        "support": managed.member is None,
         "channels": [
             {"id": str(c.id), "name": c.name, "postable": can_post(c)}
             for c in sorted(guild.text_channels, key=lambda c: c.position)

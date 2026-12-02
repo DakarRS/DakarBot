@@ -13,14 +13,15 @@ UNSELLABLE_PERMISSIONS = discord.Permissions(
 )
 
 
-def role_problem(role: discord.Role, author: discord.Member) -> Optional[str]:
+def role_problem(role: discord.Role, author: Optional[discord.Member]) -> Optional[str]:
+    """`author` is None for a bot owner giving support, who has no role of their own to compare."""
     if role.is_default() or role.managed:
         return "That role can't be given out."
     if role.permissions.value & UNSELLABLE_PERMISSIONS.value:
         return "That role has moderation or admin permissions, so it can't be given out."
     if role >= role.guild.me.top_role:
         return "That role is above mine, so I can't give it out. Move my role higher first."
-    if author != role.guild.owner and role >= author.top_role:
+    if author is not None and author != role.guild.owner and role >= author.top_role:
         return "You can only give out roles below your own highest role."
     return None
 

@@ -1,6 +1,6 @@
 import time
 from types import SimpleNamespace
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 import discord
 import httpx
@@ -8,11 +8,12 @@ import pytest
 
 from dakarbot.api import auth, create_app
 from dakarbot.api.public import build_command_list
+from dakarbot.blacklist import Blacklist, BlacklistKind
 from dakarbot.guild_settings import GuildSettings
 from dakarbot.moderation import models
 from dakarbot.moderation.models import Moderation, ModerationAction
 
-MANAGER, MEMBER = 111, 222
+MANAGER, MEMBER, OWNER = 111, 222, 333
 GUILD_ID, CHANNEL_ID, ROLE_ID, ADMIN_ROLE_ID = 1000, 2000, 3000, 3001
 
 
@@ -41,10 +42,15 @@ def _guild() -> MagicMock:
     guild.owner = None
     members = {MANAGER: _member(MANAGER, True), MEMBER: _member(MEMBER, False)}
     guild.get_member = members.get
+    guild.fetch_member = AsyncMock(side_effect=discord.NotFound(MagicMock(status=404), "Unknown Member"))
     guild.get_channel = {CHANNEL_ID: channel}.get
     guild.get_role = {ROLE_ID: role, ADMIN_ROLE_ID: admin}.get
     guild.text_channels = [channel]
     return guild
+
+
+async def _is_owner(user) -> bool:
+    return user.id == OWNER
 
 
 @pytest.fixture
@@ -52,7 +58,7 @@ def bot(db):
     guild = _guild()
     return SimpleNamespace(
         db=db, guild_settings=GuildSettings(db), guilds=[guild], get_guild={GUILD_ID: guild}.get,
-        get_user=lambda _: None, application_id=None, user=None, http_session=None,
+        get_user=lambda _: None, blacklist=Blacklist(db), owner_ids={OWNER}, is_owner=_is_owner, application_id=None, user=None, http_session=None,
     )
 
 
@@ -192,3 +198,78 @@ def test_command_list_hides_owner_commands():
     assert commands["/ban"]["permissions"] == ["Ban Members"]
     assert "/settings overview" in [s["name"] for s in commands["/settings"]["subcommands"]]
     assert commands["/about"]["user_app"] is True
+    assert [o["name"] for o in commands["/pay"]["options"]] == ["member", "amount"]
+
+
+async def test_blacklisted_users_are_locked_out(bot):
+    async with await _client(bot, MANAGER) as client:
+        await bot.blacklist.add(BlacklistKind.USER, MANAGER, None)
+        assert (await client.get("/api/me")).status_code == 403
+        assert (await client.get(f"/api/guilds/{GUILD_ID}/settings")).status_code == 403
+
+
+@pytest.mark.parametrize("method,path", [
+    ("GET", "/servers"), ("POST", f"/servers/{GUILD_ID}/leave"), ("GET", "/blacklist"), ("POST", "/blacklist"),
+    ("DELETE", "/blacklist/user/5"), ("GET", "/users/5"),
+])
+async def test_owner_tools_are_hidden_from_managers(bot, method, path):
+    bot.guilds[0].leave = AsyncMock()
+    async with await _client(bot, MANAGER) as client:
+        body = {"kind": "user", "id": "5"} if path == "/blacklist" and method == "POST" else None
+        assert (await client.request(method, f"/api/owner{path}", json=body)).status_code == 404
+        assert (await client.get("/api/me")).json()["owner"] is False
+    bot.guilds[0].leave.assert_not_awaited()
+    assert await bot.blacklist.list() == []
+
+
+async def test_owner_blacklist_rules(bot):
+    guild = bot.guilds[0]
+    guild.leave = AsyncMock()
+    async with await _client(bot, OWNER) as client:
+        url = "/api/owner/blacklist"
+        assert (await client.post(url, json={"kind": "user", "id": str(OWNER)})).status_code == 400
+        assert (await client.post(url, json={"kind": "user", "id": str(2**63)})).status_code == 422
+
+        user = {"kind": "user", "id": str(MEMBER), "reason": "spam"}
+        assert (await client.post(url, json=user)).status_code == 201
+        assert (await client.post(url, json=user)).status_code == 400
+        assert bot.blacklist.is_blacklisted(BlacklistKind.USER, MEMBER)
+        guild.leave.assert_not_awaited()
+
+        server = await client.post(url, json={"kind": "server", "id": str(GUILD_ID)})
+        assert server.json() == {"left_server": "Test"}
+        guild.leave.assert_awaited_once()
+
+        assert {e["id"] for e in (await client.get(url)).json()} == {str(MEMBER), str(GUILD_ID)}
+        assert (await client.delete(f"{url}/user/{MEMBER}")).status_code == 204
+        assert not bot.blacklist.is_blacklisted(BlacklistKind.USER, MEMBER)
+        assert (await client.delete(f"{url}/user/{MEMBER}")).status_code == 404
+
+
+async def test_owner_can_leave_a_server(bot):
+    guild = bot.guilds[0]
+    guild.leave = AsyncMock()
+    async with await _client(bot, OWNER) as client:
+        assert (await client.post("/api/owner/servers/9/leave")).status_code == 404
+        assert (await client.post(f"/api/owner/servers/{GUILD_ID}/leave")).status_code == 204
+    guild.leave.assert_awaited_once()
+
+
+async def test_owner_support_access_is_marked_and_logged(bot, caplog):
+    caplog.set_level("INFO", logger="dakarbot.api")
+    base = f"/api/guilds/{GUILD_ID}"
+    async with await _client(bot, OWNER) as client:
+        assert (await client.get(f"{base}/settings")).status_code == 200
+        assert "Support access" not in caplog.text
+        assert (await client.patch(f"{base}/settings", json={"caps_enabled": True})).json()["caps_enabled"] is True
+        assert f"Support access: owner {OWNER}, PATCH" in caplog.text
+        # No role of their own to compare, but the other role checks still apply.
+        assert (await client.put(f"{base}/level-rewards/5", json={"role_id": str(ROLE_ID)})).status_code == 200
+        assert (await client.put(f"{base}/level-rewards/5", json={"role_id": str(ADMIN_ROLE_ID)})).status_code == 400
+        assert (await client.get("/api/guilds/9/settings")).status_code == 404
+        bot.guilds[0].roles = []
+        assert (await client.get(base)).json()["support"] is True
+    async with await _client(bot, MANAGER) as client:
+        assert (await client.get(base)).json()["support"] is False
+    async with await _client(bot, 999) as client:
+        assert (await client.get(base)).status_code == 404

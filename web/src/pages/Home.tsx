@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import { api, type BotInfo } from "../api";
 
 const FEATURES = [
@@ -7,38 +8,59 @@ const FEATURES = [
   ["Automod", "Bad-word and phishing filters, spam, caps, invite and link controls. Off until you turn it on."],
   ["Leveling", "XP for chatting, coins and role rewards on level-up, and leaderboards."],
   ["Economy and games", "Daily rewards, a shop with role items, blackjack, slots, duels and trivia."],
-  ["Utility", "Reminders, polls, translation, server and user info. Many work as a user app in DMs too."],
-  ["Dashboard", "Change every setting, filter, reward and case from the browser."],
+  ["Utility", "Reminders, polls, translation, server and user info. Many work in DMs too."],
+  ["Dashboard", "Settings, filters, rewards, the shop and cases, all from the browser."],
 ];
+
+function Message({ avatar, children }: { avatar: string | null; children: ReactNode }) {
+  return (
+    <div className="msg">
+      {avatar ? <img className="msg-avatar" src={avatar} alt="" /> : <span className="msg-avatar">D</span>}
+      <div className="msg-body"><strong>DakarBot</strong> <span className="pill accent">APP</span>{children}</div>
+    </div>
+  );
+}
 
 export function Home() {
   const bot = useQuery({ queryKey: ["bot"], queryFn: () => api<BotInfo>("/bot") });
+  const avatar = bot.data?.avatar_url ?? null;
+  const failed = new URLSearchParams(window.location.search).get("login") === "failed";
   return (
     <div className="page">
+      {failed && <p className="error" role="alert">Signing in didn't work. Try again.</p>}
       <section className="hero">
-        {bot.data?.avatar_url && <img src={bot.data.avatar_url} alt="" className="hero-avatar" />}
-        <h1>DakarBot</h1>
-        <p className="lead">Moderation, automod, leveling and games for your Discord server, in one bot.</p>
-        <div className="actions">
-          {bot.data?.invite_url && <a className="button primary" href={bot.data.invite_url}>Add to Discord</a>}
-          <Link className="button" to="/dashboard">Open the dashboard</Link>
-          <Link className="button" to="/commands">See the commands</Link>
+        <div>
+          <h1>One bot to run your whole server.</h1>
+          <p className="lead">Moderation, automod, leveling, an economy and games, with a dashboard to set it all up.</p>
+          <div className="actions">
+            {bot.data?.invite_url && <a className="button primary" href={bot.data.invite_url}>Add to Discord</a>}
+            <Link className="button" to="/dashboard">Open dashboard</Link>
+          </div>
         </div>
-        {bot.data && bot.data.servers > 0 && <p className="muted">In {bot.data.servers.toLocaleString()} servers</p>}
+        <div className="preview" aria-hidden="true">
+          <Message avatar={avatar}>
+            <div className="embed green"><strong>Daily reward</strong><br />You got <strong>350</strong> coins.<br />
+              <span className="muted">Streak: 4 days</span></div>
+          </Message>
+          <Message avatar={avatar}>
+            <div className="embed red"><strong>Case #27: mute</strong><br />Reason: spamming links<br />
+              <span className="muted">Duration: 1 hour</span></div>
+          </Message>
+          <Message avatar={avatar}>
+            <div className="embed"><strong>Level up!</strong><br />You reached <strong>level 10</strong> and got 1,000 coins.</div>
+          </Message>
+        </div>
       </section>
+      <h2>What it does</h2>
       <section className="grid">
         {FEATURES.map(([title, text]) => (
-          <div className="card" key={title}>
-            <h3>{title}</h3>
-            <p>{text}</p>
-          </div>
+          <div className="card" key={title}><h3>{title}</h3><p>{text}</p></div>
         ))}
       </section>
-      {bot.data && (
-        <p className="center muted">
-          Questions or problems? Ask in the <a href={bot.data.support_url}>support server</a>.
-        </p>
-      )}
+      <p className="center muted">
+        <Link to="/commands">See every command</Link>
+        {bot.data && <> or ask in the <a href={bot.data.support_url}>support server</a></>}
+      </p>
     </div>
   );
 }

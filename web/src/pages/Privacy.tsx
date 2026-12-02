@@ -19,6 +19,7 @@ export function Privacy() {
           <strong>Economy and leveling</strong>: balances, daily streaks, purchases, XP, levels, bets in progress
           and how often you used each <code>/action</code> on someone.
         </li>
+        <li><strong>The blacklist</strong>: ids of users and servers blocked from DakarBot, and why.</li>
         <li><strong>Reminders</strong>: the text and time. They're deleted once sent or cancelled.</li>
         <li><strong>Suggestions</strong> you send with <code>/suggest</code>, and the decision on them.</li>
         <li>
@@ -38,7 +39,9 @@ export function Privacy() {
       <h2>What the developer sees</h2>
       <p>
         Which command was used, by whom and where, posted to a private channel to spot abuse and problems. Error
-        reports, which can include the command and its options. A notice when DakarBot joins or leaves a server.
+        reports, which can include the command and its options. A notice when DakarBot joins or leaves a server,
+        and basic details of the servers it's in and of users they look up, such as names, ids and member counts. For support and debugging, they can
+        also view and change a server's dashboard, including its settings, filters and moderation cases.
       </p>
 
       <h2>Other services</h2>

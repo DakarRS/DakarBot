@@ -22,7 +22,7 @@ function Ladder() {
   if (!query.data) return <Loading error={query.error} />;
 
   return (
-    <>
+    <div className="block">
       <h2>Punishment ladder</h2>
       <p className="muted">
         What happens when a member reaches a number of strikes. Counts without a step use the one below.
@@ -53,20 +53,20 @@ function Ladder() {
         })}>Set</button>
       </div>
       <ErrorText error={change.error} />
-    </>
+    </div>
   );
 }
 
 function ProtectedRoles() {
   const guild = useGuild();
-  const { draft, set, save, submit } = useSettingsForm(["protected_role_ids"] as const);
+  const { draft, set, bar } = useSettingsForm(["protected_role_ids"] as const);
   if (!draft || !guild.data) return null;
   const selected = new Set(draft.protected_role_ids);
   const flip = (id: string, on: boolean) =>
     set("protected_role_ids", on ? [...selected, id] : [...selected].filter((r) => r !== id));
 
   return (
-    <>
+    <div className="block">
       <h2>Protected roles</h2>
       <p className="muted">Members with these roles can't be moderated with DakarBot.</p>
       <div className="checklist">
@@ -74,8 +74,8 @@ function ProtectedRoles() {
           <Toggle key={r.id} label={`@${r.name}`} checked={selected.has(r.id)} onChange={(on) => flip(r.id, on)} />
         ))}
       </div>
-      <SaveBar onSave={submit} pending={save.isPending} error={save.error} saved={save.isSuccess} />
-    </>
+      <SaveBar {...bar} />
+    </div>
   );
 }
 
@@ -96,7 +96,7 @@ function MutedRole() {
   if (!guild.data || !settings.data) return null;
 
   return (
-    <>
+    <div className="block">
       <h2>Muted role</h2>
       <p className="muted">
         Used for mutes longer than Discord's 28-day timeout limit. Setting it denies the role sending messages in
@@ -115,6 +115,6 @@ function MutedRole() {
       </div>
       {apply.isPending && <p className="muted">Setting up the role...</p>}
       <ErrorText error={apply.error} />
-    </>
+    </div>
   );
 }

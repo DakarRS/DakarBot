@@ -22,12 +22,21 @@ def _permission_names(permissions: discord.Permissions | None) -> list[str]:
     return [name.replace("_", " ").title().replace("Guild", "Server") for name, value in permissions if value]
 
 
-def _subcommands(command: Any) -> Iterable[dict[str, str]]:
+def _options(command: Any) -> list[dict[str, Any]]:
+    return [
+        {"name": o.name, "description": o.description, "required": o.required,
+         "choices": [c.name for c in o.choices or ()]}
+        for o in getattr(command, "options", None) or ()
+    ]
+
+
+def _subcommands(command: Any) -> Iterable[dict[str, Any]]:
     for sub in getattr(command, "subcommands", None) or ():
         if isinstance(sub, discord.SlashCommandGroup):
             yield from _subcommands(sub)
         else:
-            yield {"name": f"/{sub.qualified_name}", "description": sub.description}
+            yield {"name": f"/{sub.qualified_name}", "description": sub.description,
+                   "options": _options(sub)}
 
 
 def build_command_list(commands: Iterable[discord.ApplicationCommand]) -> list[dict[str, Any]]:
@@ -42,6 +51,7 @@ def build_command_list(commands: Iterable[discord.ApplicationCommand]) -> list[d
             "description": getattr(command, "description", "") if is_slash else "Apps menu",
             "permissions": _permission_names(command.default_member_permissions),
             "user_app": discord.IntegrationType.user_install in info.integration_types,
+            "options": [] if isinstance(command, discord.SlashCommandGroup) else _options(command),
             "subcommands": list(_subcommands(command)),
         })
     return [

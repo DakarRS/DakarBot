@@ -47,10 +47,16 @@ export function useResource<T>(path: string) {
 export function useSettingsForm<K extends keyof Settings>(keys: readonly K[]) {
   const settings = useSettings();
   const save = useSaveSettings();
-  const source = useMemo(
-    () => settings.data && (Object.fromEntries(keys.map((k) => [k, settings.data[k]])) as Pick<Settings, K>),
-    [settings.data],
-  );
-  const [draft, set] = useDraft(source);
-  return { settings, save, draft, set, submit: () => draft && save.mutate(draft) };
+  // Keyed by value, so saving something else on the page doesn't reset this draft.
+  const pick = (data: Settings) => Object.fromEntries(keys.map((k) => [k, data[k]])) as Pick<Settings, K>;
+  const saved = settings.data && JSON.stringify(pick(settings.data));
+  const source = useMemo(() => saved && (JSON.parse(saved) as Pick<Settings, K>), [saved]) || undefined;
+  const [draft, set, setDraft] = useDraft(source);
+  const dirty = draft !== undefined && JSON.stringify(draft) !== saved;
+  const bar = {
+    dirty, pending: save.isPending, error: save.error,
+    onSave: () => draft && save.mutate(draft, { onSuccess: (data) => setDraft(pick(data)) }),
+    onReset: () => { save.reset(); setDraft(source); },
+  };
+  return { settings, draft, set, bar };
 }

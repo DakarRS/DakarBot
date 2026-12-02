@@ -17,31 +17,33 @@ function NumberOrOff({ value, onChange }: { value: number | null; onChange: (v: 
 
 export function Automod() {
   const guild = useGuild();
-  const { draft, set, save, submit, settings } = useSettingsForm(KEYS);
+  const { draft, set, bar, settings } = useSettingsForm(KEYS);
   if (!draft || !guild.data || !settings.data) return <Loading error={settings.error} />;
 
   return (
     <>
-      <h2>Automod</h2>
-      <p className="muted">Everything here is off until you turn it on. Leave a field empty to turn it off.</p>
-      <Toggle label="Delete messages that are mostly capitals" checked={draft.caps_enabled}
-        onChange={(v) => set("caps_enabled", v)} />
-      <Field label="Spam" hint="Messages a minute before a member is timed out.">
-        <NumberOrOff value={draft.anti_spam} onChange={(v) => set("anti_spam", v)} />
-      </Field>
-      <Field label="Similar messages" hint="Repeated or near-identical messages before action.">
-        <NumberOrOff value={draft.similar_messages} onChange={(v) => set("similar_messages", v)} />
-      </Field>
-      <Field label="Link cooldown" hint="Time between links per member, like 30s or 2m.">
-        <input value={draft.link_cooldown ?? ""} placeholder="Off"
-          onChange={(e) => set("link_cooldown", e.target.value || null)} />
-      </Field>
-      <Field label="Attachment cooldown" hint="Time between attachments per member.">
-        <input value={draft.attachment_cooldown ?? ""} placeholder="Off"
-          onChange={(e) => set("attachment_cooldown", e.target.value || null)} />
-      </Field>
-      <Toggle label="Allow invite links" checked={draft.invites_allowed} onChange={(v) => set("invites_allowed", v)} />
-      <SaveBar onSave={submit} pending={save.isPending} error={save.error} saved={save.isSuccess} />
+      <div className="block">
+        <h2>Automod</h2>
+        <p className="muted">Everything here is off until you turn it on. Leave a field empty to turn it off.</p>
+        <Toggle label="Delete messages that are mostly capitals" checked={draft.caps_enabled}
+          onChange={(v) => set("caps_enabled", v)} />
+        <Field label="Spam" hint="Messages a minute before a member is timed out.">
+          <NumberOrOff value={draft.anti_spam} onChange={(v) => set("anti_spam", v)} />
+        </Field>
+        <Field label="Similar messages" hint="Repeated or near-identical messages before action.">
+          <NumberOrOff value={draft.similar_messages} onChange={(v) => set("similar_messages", v)} />
+        </Field>
+        <Field label="Link cooldown" hint="Time between links per member, like 30s or 2m.">
+          <input value={draft.link_cooldown ?? ""} placeholder="Off"
+            onChange={(e) => set("link_cooldown", e.target.value || null)} />
+        </Field>
+        <Field label="Attachment cooldown" hint="Time between attachments per member.">
+          <input value={draft.attachment_cooldown ?? ""} placeholder="Off"
+            onChange={(e) => set("attachment_cooldown", e.target.value || null)} />
+        </Field>
+        <Toggle label="Allow invite links" checked={draft.invites_allowed} onChange={(v) => set("invites_allowed", v)} />
+      </div>
+      <SaveBar {...bar} />
       <InviteOverrides overrides={settings.data.invite_overrides} defaultAllowed={settings.data.invites_allowed} />
     </>
   );
@@ -56,8 +58,8 @@ function InviteOverrides({ overrides, defaultAllowed }: { overrides: Record<stri
     save.mutate({ invite_overrides: { [id]: value } as Record<string, boolean> });
 
   return (
-    <>
-      <h3>Invite links per channel</h3>
+    <div className="block">
+      <h2>Invite links per channel</h2>
       <p className="muted">Channels that differ from the server-wide setting above.</p>
       {Object.entries(overrides).map(([id, allowed]) => (
         <div className="row" key={id}>
@@ -74,6 +76,6 @@ function InviteOverrides({ overrides, defaultAllowed }: { overrides: Record<stri
         <button disabled={!channel} onClick={() => channel && setOverride(channel, !defaultAllowed)}>Add</button>
       </div>
       <ErrorText error={save.error} />
-    </>
+    </div>
   );
 }

@@ -63,17 +63,19 @@ export function useDraft<T>(source: T | undefined) {
   const [draft, setDraft] = useState<T | undefined>(source);
   useEffect(() => setDraft(source), [source]);
   const set = <K extends keyof T>(key: K, value: T[K]) => setDraft((d) => (d ? { ...d, [key]: value } : d));
-  return [draft, set] as const;
+  return [draft, set, setDraft] as const;
 }
 
-export function SaveBar({ onSave, pending, error, saved }: {
-  onSave: () => void; pending: boolean; error: Error | null; saved: boolean;
+/** Shown only while there are unsaved changes. */
+export function SaveBar({ dirty, pending, error, onSave, onReset }: {
+  dirty: boolean; pending: boolean; error: Error | null; onSave: () => void; onReset: () => void;
 }) {
+  if (!dirty) return null;
   return (
-    <div className="savebar">
+    <div className="savebar" role="status">
+      <span>{error ? <span className="error">{error.message}</span> : "You have unsaved changes."}</span>
+      <button onClick={onReset}>Reset</button>
       <button className="primary" onClick={onSave} disabled={pending}>{pending ? "Saving..." : "Save"}</button>
-      {saved && !error && <span className="muted">Saved.</span>}
-      <ErrorText error={error} />
     </div>
   );
 }

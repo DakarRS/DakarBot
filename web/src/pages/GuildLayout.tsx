@@ -32,6 +32,9 @@ export function GuildLayout() {
         ))}
       </aside>
       <section className="panel">
+        {guild.data.support && (
+          <p className="notice">Support access: you don't manage this server. Changes apply to it and are logged.</p>
+        )}
         <Outlet />
       </section>
     </div>

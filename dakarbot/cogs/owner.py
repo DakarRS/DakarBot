@@ -6,6 +6,7 @@ import discord
 from .. import settings
 from ..blacklist import BlacklistKind
 from ..bot import DakarBot, DakarCog
+from ..owner_tools import OwnerActionError, blacklist_target, find_user, mutual_servers
 from ..readonly_sql import QueryRejected, format_result, run_readonly
 from ..ui import ConfirmView, LayoutView
 from ._guild_summary import guild_summary_container, parse_snowflake
@@ -62,14 +63,11 @@ class OwnerCog(DakarCog, name="Owner"):
         self, ctx: discord.ApplicationContext, user: discord.Option(str, description="User ID")
     ) -> None:
         user_id = parse_snowflake(user)
-        try:
-            found = await self.bot.get_or_fetch_user(user_id) if user_id else None
-        except discord.NotFound:
-            found = None
+        found = await find_user(self.bot, user_id) if user_id else None
         if found is None:
             await ctx.respond("Couldn't find that user.", ephemeral=True)
             return
-        mutual = sum(1 for g in self.bot.guilds if g.get_member(found.id))
+        mutual = len(mutual_servers(self.bot, found.id))
         lines = [
             f"**ID:** {found.id}",
             f"**Profile:** {found.mention}",
@@ -94,20 +92,16 @@ class OwnerCog(DakarCog, name="Owner"):
         reason: discord.Option(str, description="Why", required=False, default=None, max_length=500),
     ) -> None:
         target_id = parse_snowflake(id)
-        blacklist_kind = BlacklistKind(kind)
         if target_id is None:
             await ctx.respond("That isn't a valid ID.", ephemeral=True)
             return
-        if blacklist_kind is BlacklistKind.USER and target_id in self.bot.owner_ids:
-            await ctx.respond("You can't blacklist a bot owner.", ephemeral=True)
-            return
-        if not await self.blacklist.add(blacklist_kind, target_id, reason):
-            await ctx.respond(f"That {kind} is already blacklisted.", ephemeral=True)
+        try:
+            guild = await blacklist_target(self.bot, BlacklistKind(kind), target_id, reason)
+        except OwnerActionError as error:
+            await ctx.respond(str(error), ephemeral=True)
             return
         text = f"Blacklisted {kind} `{target_id}`."
-        guild = self.bot.get_guild(target_id) if blacklist_kind is BlacklistKind.SERVER else None
         if guild is not None:
-            await guild.leave()
             text += f" I also left **{discord.utils.escape_markdown(guild.name)}**."
         await ctx.respond(text, ephemeral=True)
 

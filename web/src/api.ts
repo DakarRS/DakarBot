@@ -36,12 +36,15 @@ export type BotInfo = {
   support_url: string;
 };
 
+export type CommandOption = { name: string; description: string; required: boolean; choices: string[] };
+
 export type CommandInfo = {
   name: string;
   description: string;
   permissions: string[];
   user_app: boolean;
-  subcommands: { name: string; description: string }[];
+  options: CommandOption[];
+  subcommands: { name: string; description: string; options: CommandOption[] }[];
 };
 
 export type CommandSection = { section: string; commands: CommandInfo[] };
@@ -51,12 +54,13 @@ export type GuildSummary = { id: string; name: string; icon_url: string | null }
 export type Me = {
   user: { id: string; name: string; avatar_url: string | null };
   guilds: GuildSummary[];
+  owner: boolean;
   invite_url: string | null;
 };
 
 export type Channel = { id: string; name: string; postable: boolean };
 export type Role = { id: string; name: string; color: string | null };
-export type Guild = GuildSummary & { channels: Channel[]; roles: Role[] };
+export type Guild = GuildSummary & { support: boolean; channels: Channel[]; roles: Role[] };
 
 export type Settings = {
   log_channel_id: string | null;
@@ -121,6 +125,29 @@ export type Case = {
   reason: string;
   comment: string | null;
   active: boolean;
+};
+
+export type OwnerServer = GuildSummary & {
+  owner_id: string;
+  owner_name: string | null;
+  members: number;
+  text_channels: number;
+  voice_channels: number;
+  created: number;
+  joined: number | null;
+};
+
+export type BlacklistEntry = { kind: string; id: string; name: string | null; reason: string | null; created: number };
+
+export type OwnerUser = {
+  id: string;
+  name: string;
+  avatar_url: string;
+  bot: boolean;
+  created: number;
+  mutual_servers: GuildSummary[];
+  blacklisted: boolean;
+  owner: boolean;
 };
 
 export type CasePage = { cases: Case[]; total: number; per_page: number };

@@ -12,7 +12,7 @@ export function Shop() {
   if (!query.data || !guild.data) return <Loading error={query.error} />;
 
   return (
-    <>
+    <div className="block">
       <h2>Shop</h2>
       <p className="muted">Items give a role, or are collectibles if no role is picked. Removing one keeps it in inventories.</p>
       <table>
@@ -49,6 +49,6 @@ export function Shop() {
         Add
       </button>
       <ErrorText error={change.error} />
-    </>
+    </div>
   );
 }

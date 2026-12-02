@@ -11,7 +11,7 @@ export function Leveling() {
   if (!query.data || !guild.data) return <Loading error={query.error} />;
 
   return (
-    <>
+    <div className="block">
       <h2>Level rewards</h2>
       <p className="muted">
         Roles members get when they reach a level. Where level-ups are announced is on the General tab.
@@ -38,6 +38,6 @@ export function Leveling() {
         </button>
       </div>
       <ErrorText error={change.error} />
-    </>
+    </div>
   );
 }

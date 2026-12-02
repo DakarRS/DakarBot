@@ -1,11 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { api, ApiError, loginUrl, type GuildSummary, type Me } from "../api";
+import { api, ApiError, loginUrl, type GuildSummary } from "../api";
 import { Loading } from "../components";
-
-export function useMe() {
-  return useQuery({ queryKey: ["me"], queryFn: () => api<Me>("/me") });
-}
+import { useMe } from "../me";
 
 export function GuildIcon({ guild }: { guild: GuildSummary }) {
   return guild.icon_url
@@ -20,14 +17,12 @@ export function Dashboard() {
     mutationFn: () => api("/auth/logout", "POST"),
     onSuccess: () => client.resetQueries({ queryKey: ["me"] }),
   });
-  const failed = new URLSearchParams(window.location.search).get("login") === "failed";
 
   if (me.error instanceof ApiError && me.error.status === 401) {
     return (
       <div className="page center">
         <h1>Dashboard</h1>
         <p>Sign in with Discord to manage your servers.</p>
-        {failed && <p className="error">That didn't work. Try again.</p>}
         <a className="button primary" href={loginUrl}>Sign in with Discord</a>
       </div>
     );
@@ -40,8 +35,7 @@ export function Dashboard() {
       <div className="row between">
         <h1>Your servers</h1>
         <span className="row">
-          {user.avatar_url && <img className="avatar" src={user.avatar_url} alt="" />}
-          {user.name}
+          <span className="muted user-name">{user.name}</span>
           <button onClick={() => logout.mutate()}>Sign out</button>
         </span>
       </div>

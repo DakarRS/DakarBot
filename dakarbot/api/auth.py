@@ -14,6 +14,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import RedirectResponse
 
 from .. import settings
+from ..blacklist import BlacklistKind
 from ..db import Database
 from .deps import Bot
 
@@ -142,6 +143,8 @@ async def current_user(request: Request, bot: Bot) -> User:
     user = await Sessions(bot.db).get(token) if token else None
     if user is None:
         raise HTTPException(401, "Log in first.")
+    if bot.blacklist.is_blacklisted(BlacklistKind.USER, user.id):
+        raise HTTPException(403, "You can't use this bot.")
     return user
 
 

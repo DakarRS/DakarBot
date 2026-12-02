@@ -11,7 +11,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from .. import settings
-from . import auth, cases, economy, filters, guilds, public
+from . import auth, cases, economy, filters, guilds, owner, public
 
 if TYPE_CHECKING:
     from ..bot import DakarBot
@@ -25,7 +25,7 @@ def create_app(bot: "DakarBot") -> FastAPI:
             CORSMiddleware, allow_origins=[settings.SITE_URL], allow_credentials=True,
             allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"], allow_headers=["Content-Type"],
         )
-    for module in (public, auth, guilds, filters, economy, cases):
+    for module in (public, auth, guilds, filters, economy, cases, owner):
         app.include_router(module.router, prefix="/api")
     return app
 
@@ -44,6 +44,8 @@ class ApiServer(uvicorn.Server):
 
 
 def start(bot: "DakarBot", port: int) -> ApiServer:
-    server = ApiServer(uvicorn.Config(create_app(bot), host="0.0.0.0", port=port, log_level="warning"))
+    server = ApiServer(uvicorn.Config(
+        create_app(bot), host="0.0.0.0", port=port, log_level="warning", timeout_graceful_shutdown=5,
+    ))
     server.task = asyncio.create_task(server.serve())
     return server

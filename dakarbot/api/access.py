@@ -1,15 +1,18 @@
 """Who may manage a server from the dashboard: members with Manage Server, in servers
-the bot is in. Anything else is a 404, so server ids can't be probed."""
+the bot is in, and bot owners for support. Anything else is a 404, so server ids can't be probed."""
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from typing import Annotated, Optional
 
 import discord
-from fastapi import Depends
+from fastapi import Depends, Request
 
 from .auth import CurrentUser
 from .deps import Bot, bad_request, not_found
+
+logger = logging.getLogger("dakarbot.api")
 
 
 def can_manage(member: Optional[discord.Member]) -> bool:
@@ -19,7 +22,7 @@ def can_manage(member: Optional[discord.Member]) -> bool:
 @dataclass(frozen=True)
 class Managed:
     guild: discord.Guild
-    member: discord.Member
+    member: Optional[discord.Member]  # None for a bot owner giving support
 
     def text_channel(self, channel_id: int) -> discord.TextChannel:
         channel = self.guild.get_channel(channel_id)
@@ -34,7 +37,7 @@ class Managed:
         return role
 
 
-async def managed_guild(guild_id: int, user: CurrentUser, bot: Bot) -> Managed:
+async def managed_guild(guild_id: int, request: Request, user: CurrentUser, bot: Bot) -> Managed:
     guild = bot.get_guild(guild_id)
     member = None
     if guild is not None:
@@ -44,9 +47,13 @@ async def managed_guild(guild_id: int, user: CurrentUser, bot: Bot) -> Managed:
                 member = await guild.fetch_member(user.id)
             except discord.HTTPException:
                 member = None
-    if not can_manage(member):
+    if can_manage(member):
+        return Managed(guild, member)
+    if guild is None or not await bot.is_owner(user):
         raise not_found("Server not found.")
-    return Managed(guild, member)
+    if request.method != "GET":
+        logger.info("Support access: owner %s, %s %s", user.id, request.method, request.url.path)
+    return Managed(guild, None)
 
 
 ManagedGuild = Annotated[Managed, Depends(managed_guild)]

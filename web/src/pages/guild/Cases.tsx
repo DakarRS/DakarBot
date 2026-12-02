@@ -28,7 +28,7 @@ export function Cases() {
   const pages = query.data ? Math.max(1, Math.ceil(query.data.total / query.data.per_page)) : 1;
 
   return (
-    <>
+    <div className="block">
       <h2>Cases</h2>
       <input className="search" placeholder="Filter by user id" value={userId}
         onChange={(e) => { setUserId(e.target.value); setPage(1); }} />
@@ -36,7 +36,7 @@ export function Cases() {
         <>
           {query.data.cases.length === 0 && <p className="muted">No cases.</p>}
           {query.data.cases.map((c) => (
-            <div className="case" key={c.id}>
+            <div className="item" key={c.id}>
               <div className="row between">
                 <strong>#{c.id} {c.action}{c.count ? ` x${c.count}` : ""}</strong>
                 <span className="muted">{when(c.created)}</span>
@@ -70,7 +70,7 @@ export function Cases() {
         </>
       )}
       <ErrorText error={remove.error} />
-    </>
+    </div>
   );
 }
 

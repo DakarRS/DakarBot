@@ -51,7 +51,7 @@ function FilterList({ kind, title, intro }: { kind: "bad-words" | "auto-response
   };
 
   return (
-    <>
+    <div className="block">
       <h2>{title}</h2>
       <p className="muted">{intro}</p>
       <table>
@@ -81,7 +81,7 @@ function FilterList({ kind, title, intro }: { kind: "bad-words" | "auto-response
         </button>
       )}
       <ErrorText error={change.error} />
-    </>
+    </div>
   );
 }
 

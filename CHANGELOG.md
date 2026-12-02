@@ -13,6 +13,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   Server. It covers log channels, economy, automod, the punishment ladder, protected
   and muted roles, bad words, auto-responses, level rewards, the shop, and browsing,
   editing and deleting cases. Changes apply right away.
+- Owner area in the dashboard: every server the bot is in, with leave and blacklist, the
+  blacklist itself, and user lookup. Only bot owners can see it. Owners can also open any
+  server's dashboard for support; their changes there are logged.
 - Website: a landing page, a searchable command list built from the bot's own
   commands, a privacy policy and terms of service.
 - Translate: right-click any message and pick Apps > Translate to see it in your own
@@ -39,6 +42,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   longer reported to the error channel.
 
 ### Fixed
+- Blacklisted users could still use the dashboard.
+- A failed dashboard sign-in showed no error, and saving an invite override discarded
+  other unsaved Automod changes.
 - The "recently moderated by someone else" warning before a ban, kick, mute or strike
   never worked: its database query was broken.
 - Importing ModBot data could add a strike step to the punishment ladder, which would
