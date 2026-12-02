@@ -43,6 +43,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 - Blacklisted users could still use the dashboard.
+- Every part of the dashboard now needs the same permission as its command, so cases need
+  Timeout Members instead of Manage Server.
 - A failed dashboard sign-in showed no error, and saving an invite override discarded
   other unsaved Automod changes.
 - The "recently moderated by someone else" warning before a ban, kick, mute or strike

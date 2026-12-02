@@ -13,7 +13,7 @@ from .triggers import FilterError, Trigger, TriggerType, parse_trigger, trigger_
 
 CACHE_TTL = 10 * 60
 
-DEFAULT_BAD_WORD_RESPONSE = "Your message includes words/phrases that are not allowed here!"
+DEFAULT_BAD_WORD_RESPONSE = "Your message has words in it that aren't allowed here!"
 
 
 @dataclass

@@ -22,7 +22,7 @@ async def run(
     try:
         await ctx.guild.fetch_ban(user)
     except discord.NotFound:
-        await ctx.respond("This member isn't banned!", ephemeral=True)
+        await ctx.respond("This member isn't banned.", ephemeral=True)
         return
 
     async def perform() -> Optional[Moderation]:

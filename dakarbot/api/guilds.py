@@ -14,7 +14,7 @@ from ..moderation import muted_role
 from ..moderation.duration import format_duration, parse_duration_option
 from ..moderation.models import Punishment, PunishmentAction
 from ..permissions import can_post
-from .access import ManagedGuild, can_manage
+from .access import AnyArea, SettingsArea, allowed_areas
 from .auth import CurrentUser
 from .deps import Bot, Snowflake, bad_request, not_found
 
@@ -29,7 +29,7 @@ def guild_summary(guild: discord.Guild) -> dict[str, Any]:
 
 @router.get("/me")
 async def me(user: CurrentUser, bot: Bot) -> dict[str, Any]:
-    guilds = [g for g in bot.guilds if can_manage(g.get_member(user.id))]
+    guilds = [g for g in bot.guilds if allowed_areas(bot, g.get_member(user.id))]
     return {
         "user": {"id": str(user.id), "name": user.username, "avatar_url": user.avatar_url},
         "guilds": [guild_summary(g) for g in sorted(guilds, key=lambda g: g.name.lower())],
@@ -39,11 +39,14 @@ async def me(user: CurrentUser, bot: Bot) -> dict[str, Any]:
 
 
 @router.get("/guilds/{guild_id}")
-async def guild_overview(managed: ManagedGuild) -> dict[str, Any]:
+async def guild_overview(managed: AnyArea) -> dict[str, Any]:
     guild = managed.guild
+    overview = {**guild_summary(guild), "support": managed.member is None, "areas": managed.areas,
+                "channels": [], "roles": []}
+    if managed.areas == ["moderation"]:  # Cases don't need them, and a moderator may not see every channel.
+        return overview
     return {
-        **guild_summary(guild),
-        "support": managed.member is None,
+        **overview,
         "channels": [
             {"id": str(c.id), "name": c.name, "postable": can_post(c)}
             for c in sorted(guild.text_channels, key=lambda c: c.position)
@@ -121,12 +124,12 @@ def _cooldown(text: Optional[str]) -> int:
 
 
 @router.get("/guilds/{guild_id}/settings")
-async def get_settings(managed: ManagedGuild, bot: Bot) -> dict[str, Any]:
+async def get_settings(managed: SettingsArea, bot: Bot) -> dict[str, Any]:
     return await _read_settings(bot, managed.guild.id)
 
 
 @router.patch("/guilds/{guild_id}/settings")
-async def patch_settings(body: SettingsPatch, managed: ManagedGuild, bot: Bot) -> dict[str, Any]:
+async def patch_settings(body: SettingsPatch, managed: SettingsArea, bot: Bot) -> dict[str, Any]:
     """Validates every given field first, then saves them."""
     gs, guild_id = bot.guild_settings, managed.guild.id
     given = body.model_fields_set
@@ -183,7 +186,7 @@ class PunishmentIn(BaseModel):
 
 
 @router.get("/guilds/{guild_id}/punishments")
-async def get_punishments(managed: ManagedGuild, bot: Bot) -> list[dict[str, Any]]:
+async def get_punishments(managed: SettingsArea, bot: Bot) -> list[dict[str, Any]]:
     ladder = await bot.guild_settings.get_punishment_ladder(managed.guild.id)
     return [
         {"strikes": strikes, "action": p.action.value, "duration": format_duration(p.duration) if p.duration else None}
@@ -192,7 +195,7 @@ async def get_punishments(managed: ManagedGuild, bot: Bot) -> list[dict[str, Any
 
 
 @router.put("/guilds/{guild_id}/punishments/{strikes}")
-async def put_punishment(strikes: int, body: PunishmentIn, managed: ManagedGuild, bot: Bot) -> list[dict[str, Any]]:
+async def put_punishment(strikes: int, body: PunishmentIn, managed: SettingsArea, bot: Bot) -> list[dict[str, Any]]:
     if strikes < 1:
         raise bad_request("The strike count must be at least 1.")
     try:
@@ -205,7 +208,7 @@ async def put_punishment(strikes: int, body: PunishmentIn, managed: ManagedGuild
 
 
 @router.delete("/guilds/{guild_id}/punishments/{strikes}")
-async def delete_punishment(strikes: int, managed: ManagedGuild, bot: Bot) -> list[dict[str, Any]]:
+async def delete_punishment(strikes: int, managed: SettingsArea, bot: Bot) -> list[dict[str, Any]]:
     if not await bot.guild_settings.remove_punishment(managed.guild.id, strikes):
         raise not_found("There's no punishment at that strike count.")
     return await get_punishments(managed, bot)
@@ -219,7 +222,7 @@ class MutedRoleIn(BaseModel):
 
 
 @router.put("/guilds/{guild_id}/muted-role")
-async def put_muted_role(body: MutedRoleIn, managed: ManagedGuild, bot: Bot) -> dict[str, Any]:
+async def put_muted_role(body: MutedRoleIn, managed: SettingsArea, bot: Bot) -> dict[str, Any]:
     guild, gs = managed.guild, bot.guild_settings
     if body.create:
         role = await guild.create_role(name="Muted", hoist=False, reason="Muted role setup from the dashboard")

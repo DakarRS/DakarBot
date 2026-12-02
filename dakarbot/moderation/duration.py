@@ -100,5 +100,5 @@ def parse_duration_option(text: Optional[str]) -> Optional[int]:
         return None
     parsed = parse_duration(text)
     if parsed is None:
-        raise ValueError(f"Couldn't parse duration: {text!r}")
+        raise ValueError(f"I don't understand this duration: {text!r}")
     return parsed

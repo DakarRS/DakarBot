@@ -58,7 +58,7 @@ class ShopCog(DakarCog, name="Shop"):
                 return
             role = ctx.guild.get_role(bought.role_id)
             if role is None:
-                raise ShopError("That item's role no longer exists. Ask an admin to fix the shop.")
+                raise ShopError("The role of that item doesn't exist anymore, ask an admin to fix it.")
             if role in member.roles:
                 raise ShopError(f"You already have the {role.name} role.")
             try:

@@ -289,7 +289,7 @@ class UserInfoCog(DakarCog, name="UserInfo"):
     # ---- /user ----
 
     @discord.slash_command(
-        name="user", description="Show information about a user.", default_member_permissions=VIEW_AUDIT_LOG_PERMS
+        name="user", description="Show info about a user.", default_member_permissions=VIEW_AUDIT_LOG_PERMS
     )
     async def user_info(
         self, ctx: discord.ApplicationContext, user: discord.Option(discord.User, description="Who to look up")

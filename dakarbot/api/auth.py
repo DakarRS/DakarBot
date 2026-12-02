@@ -142,7 +142,7 @@ async def current_user(request: Request, bot: Bot) -> User:
     token = request.cookies.get(SESSION_COOKIE)
     user = await Sessions(bot.db).get(token) if token else None
     if user is None:
-        raise HTTPException(401, "Log in first.")
+        raise HTTPException(401, "You have to sign in first.")
     if bot.blacklist.is_blacklisted(BlacklistKind.USER, user.id):
         raise HTTPException(403, "You can't use this bot.")
     return user

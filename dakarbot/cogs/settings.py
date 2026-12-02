@@ -68,10 +68,10 @@ class SettingsCog(DakarCog, name="Settings"):
         await ctx.respond(f"{label} set to {channel.mention}." if channel else f"{label} disabled.")
 
     settings = discord.SlashCommandGroup(
-        "settings", "Configure the bot for this server.", default_member_permissions=MANAGE_GUILD
+        "settings", "Change the bot's settings for this server.", default_member_permissions=MANAGE_GUILD
     )
 
-    @settings.command(name="overview", description="Show the current settings for this server.")
+    @settings.command(name="overview", description="Show this server's current settings.")
     async def overview(self, ctx: discord.ApplicationContext) -> None:
         gs = self.guild_settings
         guild_id = ctx.guild.id
@@ -113,67 +113,67 @@ class SettingsCog(DakarCog, name="Settings"):
         )
         await ctx.respond(view=LayoutView(container))
 
-    @settings.command(name="log-channel", description="Set (or disable) the moderation log channel.")
+    @settings.command(name="log-channel", description="Set or turn off the moderation log channel.")
     async def log_channel(
         self,
         ctx: discord.ApplicationContext,
         channel: discord.Option(
-            discord.TextChannel, description="Leave empty to disable", required=False, default=None
+            discord.TextChannel, description="Leave empty to turn it off", required=False, default=None
         ),
     ) -> None:
         await self._set_log_channel(ctx, channel, "Log channel", self.guild_settings.set_log_channel_id)
 
-    @settings.command(name="message-log", description="Set (or disable) the message edit/delete log channel.")
+    @settings.command(name="message-log", description="Set or turn off the message edit/delete log channel.")
     async def message_log(
         self,
         ctx: discord.ApplicationContext,
         channel: discord.Option(
-            discord.TextChannel, description="Leave empty to disable", required=False, default=None
+            discord.TextChannel, description="Leave empty to turn it off", required=False, default=None
         ),
     ) -> None:
         await self._set_log_channel(
             ctx, channel, "Message log channel", self.guild_settings.set_message_log_channel_id
         )
 
-    @settings.command(name="join-log", description="Set (or disable) the member join/leave log channel.")
+    @settings.command(name="join-log", description="Set or turn off the member join/leave log channel.")
     async def join_log(
         self,
         ctx: discord.ApplicationContext,
         channel: discord.Option(
-            discord.TextChannel, description="Leave empty to disable", required=False, default=None
+            discord.TextChannel, description="Leave empty to turn it off", required=False, default=None
         ),
     ) -> None:
         await self._set_log_channel(
             ctx, channel, "Join log channel", self.guild_settings.set_join_log_channel_id
         )
 
-    @settings.command(name="currency-log", description="Set (or disable) the currency log channel.")
+    @settings.command(name="currency-log", description="Set or turn off the currency log channel.")
     async def currency_log(
         self,
         ctx: discord.ApplicationContext,
         channel: discord.Option(
-            discord.TextChannel, description="Leave empty to disable", required=False, default=None
+            discord.TextChannel, description="Leave empty to turn it off", required=False, default=None
         ),
     ) -> None:
         await self._set_log_channel(
             ctx, channel, "Currency log channel", self.guild_settings.set_currency_log_channel_id
         )
 
-    @settings.command(name="caps", description="Enable or disable the excessive-caps filter.")
+    @settings.command(name="caps", description="Turn the caps filter on or off.")
     async def caps(
         self,
         ctx: discord.ApplicationContext,
-        enabled: discord.Option(bool, description="Whether to filter excessive caps"),
+        enabled: discord.Option(bool, description="Whether to delete messages that are mostly capitals"),
     ) -> None:
         await self.guild_settings.set_caps_enabled(ctx.guild.id, enabled)
         await ctx.respond(f"Caps filter {'enabled' if enabled else 'disabled'}.")
 
-    @settings.command(name="spam", description="Set the message-per-minute spam threshold.")
+    @settings.command(name="spam", description="Set how many messages someone can send per minute.")
     async def spam(
         self,
         ctx: discord.ApplicationContext,
         value: discord.Option(
-            int, description="Messages/minute before action; omit to disable", min_value=1, max_value=60,
+            int, description="Messages per minute before I step in; leave empty to turn it off", min_value=1, max_value=60,
             required=False, default=None,
         ),
     ) -> None:
@@ -183,12 +183,12 @@ class SettingsCog(DakarCog, name="Settings"):
             f"Spam threshold set to {value} messages/minute." if value else "Spam detection disabled."
         )
 
-    @settings.command(name="similar-messages", description="Set the repeated/similar-message threshold.")
+    @settings.command(name="similar-messages", description="Set how often someone can send (almost) the same message.")
     async def similar_messages(
         self,
         ctx: discord.ApplicationContext,
         value: discord.Option(
-            int, description="Similar messages before action; omit to disable", min_value=1, max_value=60,
+            int, description="Similar messages before I step in; leave empty to turn it off", min_value=1, max_value=60,
             required=False, default=None,
         ),
     ) -> None:
@@ -212,31 +212,31 @@ class SettingsCog(DakarCog, name="Settings"):
         await setter(ctx.guild.id, seconds if seconds is not None else DISABLED)
         await ctx.respond(f"{label} set to {format_duration(seconds)}." if seconds is not None else f"{label} disabled.")
 
-    @settings.command(name="link-cool-down", description="Set the per-user cooldown between posting links.")
+    @settings.command(name="link-cool-down", description="Set how long someone has to wait between links.")
     async def link_cool_down(
         self,
         ctx: discord.ApplicationContext,
-        cool_down: discord.Option(str, description="e.g. '10s', '1m'; omit to disable", required=False, default=None),
+        cool_down: discord.Option(str, description="e.g. '10s', '1m'; leave empty to turn it off", required=False, default=None),
     ) -> None:
         await self._set_cooldown(ctx, cool_down, "Link cooldown", self.guild_settings.set_link_cooldown)
 
-    @settings.command(name="attachment-cool-down", description="Set the per-user cooldown between posting attachments.")
+    @settings.command(name="attachment-cool-down", description="Set how long someone has to wait between attachments.")
     async def attachment_cool_down(
         self,
         ctx: discord.ApplicationContext,
-        cool_down: discord.Option(str, description="e.g. '10s', '1m'; omit to disable", required=False, default=None),
+        cool_down: discord.Option(str, description="e.g. '10s', '1m'; leave empty to turn it off", required=False, default=None),
     ) -> None:
         await self._set_cooldown(ctx, cool_down, "Attachment cooldown", self.guild_settings.set_attachment_cooldown)
 
     # ---- /settings punishments ----
 
-    punishments = settings.create_subgroup("punishments", "Configure the strike punishment ladder.")
+    punishments = settings.create_subgroup("punishments", "Change what happens when someone gets strikes.")
 
     @punishments.command(name="show", description="Show the punishment ladder.")
     async def punishments_show(self, ctx: discord.ApplicationContext) -> None:
         ladder = await self.guild_settings.get_punishment_ladder(ctx.guild.id)
         if not ladder:
-            await ctx.respond("No punishments configured.")
+            await ctx.respond("There are no punishments set.")
             return
         lines = [_describe_punishment(strikes, p) for strikes, p in sorted(ladder.items())]
         container = discord.ui.Container(
@@ -246,7 +246,7 @@ class SettingsCog(DakarCog, name="Settings"):
         )
         await ctx.respond(view=LayoutView(container))
 
-    @punishments.command(name="set", description="Set (or remove) the punishment for a strike count.")
+    @punishments.command(name="set", description="Set or remove the punishment for a number of strikes.")
     async def punishments_set(
         self,
         ctx: discord.ApplicationContext,
@@ -277,9 +277,9 @@ class SettingsCog(DakarCog, name="Settings"):
 
     # ---- /settings protected-roles ----
 
-    protected_roles = settings.create_subgroup("protected-roles", "Manage roles immune to moderation.")
+    protected_roles = settings.create_subgroup("protected-roles", "Manage roles that can't be moderated.")
 
-    @protected_roles.command(name="add", description="Protect a role from moderation.")
+    @protected_roles.command(name="add", description="Make sure a role can't be moderated.")
     async def protected_roles_add(
         self, ctx: discord.ApplicationContext, role: discord.Option(discord.Role, description="Role to protect")
     ) -> None:
@@ -289,13 +289,13 @@ class SettingsCog(DakarCog, name="Settings"):
         else:
             await ctx.respond(f"{role.mention} is already protected.", ephemeral=True)
 
-    @protected_roles.command(name="remove", description="Remove a role's protection from moderation.")
+    @protected_roles.command(name="remove", description="Let a protected role be moderated again.")
     async def protected_roles_remove(
         self, ctx: discord.ApplicationContext, role: discord.Option(discord.Role, description="Role to unprotect")
     ) -> None:
         removed = await self.guild_settings.remove_protected_role(ctx.guild.id, role.id)
         if removed:
-            await ctx.respond(f"{role.mention} is no longer protected.")
+            await ctx.respond(f"{role.mention} isn't protected anymore.")
         else:
             await ctx.respond(f"{role.mention} isn't protected.", ephemeral=True)
 
@@ -313,13 +313,13 @@ class SettingsCog(DakarCog, name="Settings"):
             # Self-heal: drop role ids that no longer resolve in the guild.
             await self.guild_settings.set_protected_role_ids(ctx.guild.id, valid_ids)
         if not mentions:
-            await ctx.respond("No protected roles configured.")
+            await ctx.respond("There are no protected roles.")
             return
         await ctx.respond("**Protected roles:**\n" + format_list_or_inline(mentions))
 
     # ---- /settings muted-role ----
 
-    muted_role_group = settings.create_subgroup("muted-role", "Configure the role used for long/permanent mutes.")
+    muted_role_group = settings.create_subgroup("muted-role", "Change the role that's used for long or permanent mutes.")
 
     async def _apply_muted_role(self, ctx: discord.ApplicationContext, role: discord.Role) -> bool:
         """Replies with the error and returns False if the role can't be used."""
@@ -346,16 +346,16 @@ class SettingsCog(DakarCog, name="Settings"):
         if await self._apply_muted_role(ctx, role):
             await ctx.respond(f"Muted role set to {role.mention}.")
 
-    @muted_role_group.command(name="disable", description="Disable the muted role.")
+    @muted_role_group.command(name="disable", description="Turn off the muted role.")
     async def muted_role_disable(self, ctx: discord.ApplicationContext) -> None:
         await self.guild_settings.set_muted_role_id(ctx.guild.id, None)
-        await ctx.respond("Muted role disabled. This does not unmute anyone currently muted with it.")
+        await ctx.respond("The muted role is turned off. People who are muted with it right now will stay muted.")
 
     # ---- /settings invites ----
 
-    invites = settings.create_subgroup("invites", "Configure whether invite links are allowed.")
+    invites = settings.create_subgroup("invites", "Choose if invite links are allowed.")
 
-    @invites.command(name="show", description="Show the current invite-link policy.")
+    @invites.command(name="show", description="Show if invite links are allowed.")
     async def invites_show(
         self,
         ctx: discord.ApplicationContext,
@@ -374,7 +374,7 @@ class SettingsCog(DakarCog, name="Settings"):
         else:
             await ctx.respond(f"Invites are **{'allowed' if guild_default else 'forbidden'}** by default.")
 
-    @invites.command(name="set", description="Set the invite-link policy, server-wide or for one channel.")
+    @invites.command(name="set", description="Allow or forbid invite links, in the whole server or in one channel.")
     async def invites_set(
         self,
         ctx: discord.ApplicationContext,
@@ -384,14 +384,14 @@ class SettingsCog(DakarCog, name="Settings"):
         ),
     ) -> None:
         if invites == "default" and channel is None:
-            await ctx.respond("`default` is only valid for a channel override.", ephemeral=True)
+            await ctx.respond("You can only use `default` for a channel.", ephemeral=True)
             return
 
         if channel is not None:
             value = None if invites == "default" else (invites == "allowed")
             await self.guild_settings.set_channel_invites_override(ctx.guild.id, channel.id, value)
             if value is None:
-                await ctx.respond(f"{channel.mention} now inherits the server default for invites.")
+                await ctx.respond(f"{channel.mention} now uses the server default for invites.")
             else:
                 await ctx.respond(f"Invites are now **{'allowed' if value else 'forbidden'}** in {channel.mention}.")
         else:

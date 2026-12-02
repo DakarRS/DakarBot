@@ -72,7 +72,7 @@ class Robberies:
             if robber < ROB_MIN_ROBBER:
                 raise RobError(f"You need at least {ROB_MIN_ROBBER:,} to risk a robbery.")
             if target < ROB_MIN_TARGET:
-                raise RobError("They don't have enough to be worth robbing.")
+                raise RobError("They don't have enough money to be worth robbing.")
             await conn.execute(
                 "INSERT INTO rob_cooldowns (guild_id, user_id, last_attempt) VALUES ($1, $2, $3)"
                 " ON CONFLICT (guild_id, user_id) DO UPDATE SET last_attempt = EXCLUDED.last_attempt",

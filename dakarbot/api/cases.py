@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 from ..moderation import models
 from ..moderation.duration import format_duration, parse_duration_option
 from ..moderation.models import MODERATIONS_PER_PAGE, Moderation
-from .access import ManagedGuild
+from .access import CasesArea
 from .deps import Bot, Snowflake, bad_request, not_found
 
 router = APIRouter(prefix="/guilds/{guild_id}/cases")
@@ -41,7 +41,7 @@ def _case_out(bot: Any, case: Moderation) -> dict[str, Any]:
 
 @router.get("")
 async def list_cases(
-    managed: ManagedGuild, bot: Bot, user_id: Optional[Snowflake] = None, page: int = Query(1, ge=1)
+    managed: CasesArea, bot: Bot, user_id: Optional[Snowflake] = None, page: int = Query(1, ge=1)
 ) -> dict[str, Any]:
     cases, total = await models.page(
         bot.db, managed.guild.id, user_id=user_id, offset=(page - 1) * MODERATIONS_PER_PAGE
@@ -64,7 +64,7 @@ async def _get(bot: Any, guild_id: int, case_id: int) -> Moderation:
 
 
 @router.patch("/{case_id}")
-async def edit_case(case_id: int, body: CaseEdit, managed: ManagedGuild, bot: Bot) -> dict[str, Any]:
+async def edit_case(case_id: int, body: CaseEdit, managed: CasesArea, bot: Bot) -> dict[str, Any]:
     """A missing duration leaves it as is; null or empty makes it permanent."""
     case = await _get(bot, managed.guild.id, case_id)
     try:
@@ -77,7 +77,7 @@ async def edit_case(case_id: int, body: CaseEdit, managed: ManagedGuild, bot: Bo
 
 
 @router.delete("/{case_id}", status_code=204)
-async def delete_case(case_id: int, managed: ManagedGuild, bot: Bot) -> Response:
+async def delete_case(case_id: int, managed: CasesArea, bot: Bot) -> Response:
     await _get(bot, managed.guild.id, case_id)
     await models.delete(bot.db, managed.guild.id, case_id)
     return Response(status_code=204)

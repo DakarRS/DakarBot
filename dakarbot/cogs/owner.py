@@ -37,7 +37,7 @@ class OwnerCog(DakarCog, name="Owner"):
         "owner", "Bot owner tools.", default_member_permissions=ADMINISTRATOR, guild_ids=settings.OWNER_GUILD_IDS
     )
     info = owner.create_subgroup("info", "Look up any server or user.")
-    blacklist_group = owner.create_subgroup("blacklist", "Bar users or servers from the bot.")
+    blacklist_group = owner.create_subgroup("blacklist", "Block users or servers from the bot.")
 
     async def _confirm(self, ctx: discord.ApplicationContext, container: discord.ui.Container, action) -> None:
         view = ConfirmView(container, action, danger=True, user_id=ctx.author.id)

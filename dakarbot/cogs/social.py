@@ -78,7 +78,7 @@ class SocialCog(DakarCog, name="Social"):
         await ctx.respond(view=LayoutView(container))
 
     gifs_group = discord.SlashCommandGroup(
-        "gifs", "Manage the GIFs used by /action.", default_member_permissions=ADMINISTRATOR,
+        "gifs", "Manage the GIFs for /action.", default_member_permissions=ADMINISTRATOR,
         guild_ids=settings.OWNER_GUILD_IDS,
     )
 
@@ -93,7 +93,7 @@ class SocialCog(DakarCog, name="Social"):
         await ctx.defer(ephemeral=True)
         url = url.strip()
         if not await is_media_url(self.http_session, url):
-            await ctx.respond("That link didn't load as an image or video. Use a direct link.", ephemeral=True)
+            await ctx.respond("I couldn't load an image or video from that link. Make sure it's a direct link.", ephemeral=True)
             return
         gif = await self.gifs.add(type, url)
         if gif is None:

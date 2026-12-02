@@ -51,10 +51,10 @@ class ModerationCog(DakarCog, name="Moderation"):
 
     async def _checks_pass(self, ctx: discord.ApplicationContext, target: ModerationTarget) -> bool:
         if not await is_moderateable(ctx.guild, self.guild_settings, target):
-            await ctx.respond("I can't moderate this member!", ephemeral=True)
+            await ctx.respond("I can't moderate this member.", ephemeral=True)
             return False
         if not is_moderateable_by(ctx.author, target):
-            await ctx.respond("You can't moderate this member!", ephemeral=True)
+            await ctx.respond("You can't moderate this member.", ephemeral=True)
             return False
         return True
 
@@ -101,7 +101,7 @@ class ModerationCog(DakarCog, name="Moderation"):
     ) -> None:
         if moderation is None:
             await ctx.respond(
-                f"Couldn't {action_label} {target.mention} — check the bot's logs for details.",
+                f"Couldn't {action_label} {target.mention}. The details are in the bot's logs.",
                 ephemeral=True,
             )
             return
@@ -117,7 +117,7 @@ class ModerationCog(DakarCog, name="Moderation"):
         muted_role_id = await self.guild_settings.get_muted_role_id(ctx.guild.id)
         muted_role = ctx.guild.get_role(muted_role_id) if muted_role_id else None
         if muted_role is None:
-            return "No valid muted role is configured for durations over 28 days (or permanent mutes)."
+            return "Mutes over 28 days (or permanent ones) need a muted role, but there's no valid one set."
         bot_member = ctx.guild.me
         if bot_member is None or bot_member.top_role <= muted_role:
             return "My highest role isn't above the muted role, so I can't assign it."
@@ -152,7 +152,7 @@ class ModerationCog(DakarCog, name="Moderation"):
         await cmd.unban.run(self, ctx, user, reason, comment)
 
     @discord.slash_command(
-        name="soft-ban", description="Ban then immediately unban, to purge message history.",
+        name="soft-ban", description="Ban and unban someone right away, to delete their messages.",
         default_member_permissions=BAN_PERMS,
     )
     async def soft_ban(
@@ -178,7 +178,7 @@ class ModerationCog(DakarCog, name="Moderation"):
         await cmd.kick.run(self, ctx, user, reason, comment)
 
     @discord.slash_command(
-        name="mute", description="Timeout or mute a member.", default_member_permissions=MODERATE_PERMS
+        name="mute", description="Mute a member, or time them out.", default_member_permissions=MODERATE_PERMS
     )
     async def mute(
         self,
@@ -270,7 +270,7 @@ class ModerationCog(DakarCog, name="Moderation"):
 
     moderation = discord.SlashCommandGroup(
         "moderation",
-        "View and manage moderation case records.",
+        "See and manage moderation cases.",
         default_member_permissions=MODERATE_PERMS,
     )
 
@@ -314,7 +314,7 @@ class ModerationCog(DakarCog, name="Moderation"):
     ) -> None:
         await cmd.list_cases.run(self, ctx, user)
 
-    @moderation.command(name="clear", description="Permanently delete all moderations for a member.")
+    @moderation.command(name="clear", description="Delete all moderations of a member. This can't be undone.")
     async def clear(
         self,
         ctx: discord.ApplicationContext,

@@ -24,8 +24,8 @@ SECTION_ORDER = ["Economy", "Games", "Fun", "Utility", "Moderation", "Server set
 OWNER_COMMANDS = {"owner", "gifs"}
 
 SETUP_TIPS = (
-    "Start with `/settings overview`. Automod is off until you turn it on there,"
-    " and `/settings log-channel` sets where moderation cases go."
+    "Start with `/settings overview`. Automod is off until you turn it on there."
+    " With `/settings log-channel` you can choose where moderation cases are posted."
 )
 
 

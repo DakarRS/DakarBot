@@ -62,7 +62,7 @@ class ModeratedMember:
         return reason[:500] + ("..." if len(reason) > 500 else "")
 
     async def _dm(self, verb: str, reason: str, duration: Optional[int], preposition: str) -> None:
-        message = f"You have been {verb} {preposition} **{self.guild.name}**"
+        message = f"You've been {verb} {preposition} **{self.guild.name}**"
         if duration:
             message += f" for {format_duration(duration)}"
         message += f" | {reason}"

@@ -37,17 +37,17 @@ _LOCK_STRINGS = {
     "action": "locked",
     "modal_title": "Lock channels",
     "channels_description": "Select which channels you want to lock",
-    "message_description": "Optional message to send in the locked channels",
+    "message_description": "Message to send in the locked channels (optional)",
     "no_channels": "There are no channels to lock.",
-    "success": "Successfully locked channels: ",
+    "success": "Locked these channels: ",
 }
 _UNLOCK_STRINGS = {
     "action": "unlocked",
     "modal_title": "Unlock channels",
     "channels_description": "Select which channels you want to unlock",
-    "message_description": "Optional message to send in the unlocked channels",
+    "message_description": "Message to send in the unlocked channels (optional)",
     "no_channels": "There are no locked channels.",
-    "success": "Successfully unlocked channels: ",
+    "success": "Unlocked these channels: ",
 }
 
 
@@ -84,7 +84,7 @@ async def _lock_channel(
     text = "**This channel has been locked**"
     if message:
         text += f"\n{message}"
-    text += "\n-# You are not muted, this channel is locked for everyone. Please don't DM people."
+    text += "\n-# You're not muted, the channel is locked for everyone. Please don't DM people about it."
     try:
         await channel.send(text)
     except discord.HTTPException:
@@ -178,7 +178,7 @@ class ChannelActionModal(discord.ui.DesignerModal):
 
 class LockCog(DakarCog, name="Lock"):
     @discord.slash_command(
-        name="lock", description="Stop users from sending messages and adding reactions in one or more channels.",
+        name="lock", description="Lock one or more channels, so people can't send messages or add reactions.",
         default_member_permissions=MANAGE_CHANNELS_PERMS,
     )
     async def lock(

@@ -172,7 +172,7 @@ class DuelsCog(DakarCog, name="Duels"):
         await ctx.respond(view=view, allowed_mentions=discord.AllowedMentions(users=[member]))
         view.message = await ctx.interaction.original_response()
 
-    @discord.slash_command(name="rob", description="Try to steal from someone. Get caught and you pay them.")
+    @discord.slash_command(name="rob", description="Try to steal from someone. If you get caught, you have to pay them.")
     @commands.cooldown(1, 5, commands.BucketType.member)
     async def rob(
         self,

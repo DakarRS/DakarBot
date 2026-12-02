@@ -60,7 +60,7 @@ export type Me = {
 
 export type Channel = { id: string; name: string; postable: boolean };
 export type Role = { id: string; name: string; color: string | null };
-export type Guild = GuildSummary & { support: boolean; channels: Channel[]; roles: Role[] };
+export type Guild = GuildSummary & { support: boolean; areas: string[]; channels: Channel[]; roles: Role[] };
 
 export type Settings = {
   log_channel_id: string | null;

@@ -18,8 +18,8 @@ from ..ui import INTERACTION_FAILED
 from .bot_events import Blacklisted
 
 BLACKLISTED_MESSAGE = (
-    "You've been blocked from using this bot. If you think this is a mistake, "
-    f"contact the [support server](<{settings.SUPPORT_URL}>)."
+    "You've been blocked from using this bot. If you think that's a mistake, "
+    f"you can ask about it in the [support server](<{settings.SUPPORT_URL}>)."
 )
 
 logger = logging.getLogger("dakarbot.errors")

@@ -59,7 +59,7 @@ class FunCog(DakarCog, name="Fun"):
     async def fox(self, ctx: discord.ApplicationContext) -> None:
         url = await fetch_fox(self.http_session)
         if url is None:
-            await ctx.respond("The fox service isn't responding right now. Try again later.", ephemeral=True)
+            await ctx.respond("I couldn't get a fox right now, try again later.", ephemeral=True)
             return
         container = discord.ui.Container(
             discord.ui.MediaGallery(discord.MediaGalleryItem(url)), color=discord.Color.orange()

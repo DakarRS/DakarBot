@@ -50,7 +50,7 @@ class InsufficientFunds(PaymentError):
 
 def validate_payment(payer_id: int, payee_id: int, payee_is_bot: bool, amount: int) -> None:
     if amount <= 0:
-        raise PaymentError("The amount must be more than 0.")
+        raise PaymentError("The amount has to be more than 0.")
     if payer_id == payee_id:
         raise PaymentError("You can't pay yourself.")
     if payee_is_bot:

@@ -91,7 +91,7 @@ class TriviaCog(DakarCog, name="Trivia"):
         question = await fetch_question(self.http_session, _rng)
         if question is None:
             ctx.command.reset_cooldown(ctx)
-            await ctx.respond("I couldn't get a question right now. Try again in a few seconds.", ephemeral=True)
+            await ctx.respond("I couldn't get a question right now, try again in a few seconds.", ephemeral=True)
             return
         # Balances are per server, so only pay out in servers the bot is actually in.
         guild = self.bot.get_guild(ctx.guild_id) if ctx.guild_id else None

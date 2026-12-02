@@ -41,7 +41,7 @@ class TranslateError(Exception):
 
 class QuotaExceeded(TranslateError):
     def __init__(self) -> None:
-        super().__init__("The free translation limit for today has been used up. Try again tomorrow.")
+        super().__init__("The free translations for today are used up, try again tomorrow.")
 
 
 @dataclass(frozen=True)
@@ -106,13 +106,13 @@ async def _translate_chunk(session: aiohttp.ClientSession, chunk: str, target: s
                 raise QuotaExceeded()
             if response.status != 200:
                 logger.info("Translation request returned %s", response.status)
-                raise TranslateError("Translation isn't available right now. Try again later.")
+                raise TranslateError("I can't translate anything right now, try again later.")
             data = await response.json(content_type=None)
     except (aiohttp.ClientError, asyncio.TimeoutError, OSError, ValueError) as error:
         logger.info("Translation request failed: %s", error)
-        raise TranslateError("Translation isn't available right now. Try again later.") from None
+        raise TranslateError("I can't translate anything right now, try again later.") from None
     if not isinstance(data, dict):
-        raise TranslateError("Translation isn't available right now. Try again later.")
+        raise TranslateError("I can't translate anything right now, try again later.")
     if data.get("quotaFinished") or str(data.get("responseStatus")) == "429":
         raise QuotaExceeded()
     result = data.get("responseData") or {}

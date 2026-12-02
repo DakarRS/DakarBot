@@ -268,7 +268,7 @@ class LoggingCog(DakarCog, name="Logging"):
             discord.ui.TextDisplay("\n".join(lines)),
         ]
         if truncated:
-            items.append(self._subtext("Some messages were omitted for length."))
+            items.append(self._subtext("Not all messages are shown, because there were too many."))
         container = discord.ui.Container(*items, color=discord.Color.red())
 
         all_attachments = [a for msg in messages for a in msg.attachments]

@@ -25,7 +25,7 @@ async def run(
     is_timed_out = timed_out_until is not None and timed_out_until > discord.utils.utcnow()
     has_muted_role = muted_role is not None and muted_role in user.roles
     if not is_timed_out and not has_muted_role:
-        await ctx.respond("This member isn't muted!", ephemeral=True)
+        await ctx.respond("This member isn't muted.", ephemeral=True)
         return
 
     async def perform() -> Optional[Moderation]:

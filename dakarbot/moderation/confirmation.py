@@ -36,9 +36,9 @@ def build_duplicate_warning_container(
 ) -> discord.ui.Container:
     lines = [describe_case_line(m) for m in recent[:RECENT_MODERATIONS_SHOWN]]
     return discord.ui.Container(
-        discord.ui.TextDisplay("## Possible duplicate moderation"),
+        discord.ui.TextDisplay("## Already moderated?"),
         discord.ui.TextDisplay(
-            f"{target.mention} was recently moderated by someone else. Continue anyway?"
+            f"{target.mention} was just moderated by someone else. Do you still want to continue?"
         ),
         discord.ui.Separator(),
         discord.ui.TextDisplay("\n\n".join(lines)),

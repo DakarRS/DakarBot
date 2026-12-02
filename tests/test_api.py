@@ -7,19 +7,30 @@ import httpx
 import pytest
 
 from dakarbot.api import auth, create_app
+from dakarbot.api.access import AREAS
 from dakarbot.api.public import build_command_list
 from dakarbot.blacklist import Blacklist, BlacklistKind
+from dakarbot.bot import DakarBot
 from dakarbot.guild_settings import GuildSettings
 from dakarbot.moderation import models
 from dakarbot.moderation.models import Moderation, ModerationAction
 
-MANAGER, MEMBER, OWNER = 111, 222, 333
+MANAGER, MEMBER, OWNER, MODERATOR, ADMIN = 111, 222, 333, 444, 555
 GUILD_ID, CHANNEL_ID, ROLE_ID, ADMIN_ROLE_ID = 1000, 2000, 3000, 3001
 
 
-def _member(user_id: int, manage: bool) -> MagicMock:
+COMMANDS = [
+    SimpleNamespace(name=name, default_member_permissions=discord.Permissions(**{permission: True}))
+    for name, permission in (
+        ("settings", "manage_guild"), ("bad-word", "manage_guild"), ("auto-response", "manage_guild"),
+        ("levels-admin", "manage_guild"), ("shop-admin", "manage_guild"), ("moderation", "moderate_members"),
+    )
+]
+
+
+def _member(user_id: int, **permissions: bool) -> MagicMock:
     member = MagicMock(id=user_id)
-    member.guild_permissions = discord.Permissions(manage_guild=manage)
+    member.guild_permissions = discord.Permissions(**permissions)
     return member
 
 
@@ -40,7 +51,11 @@ def _guild() -> MagicMock:
     me.top_role = top
     guild.me = me
     guild.owner = None
-    members = {MANAGER: _member(MANAGER, True), MEMBER: _member(MEMBER, False)}
+    members = {
+        MANAGER: _member(MANAGER, manage_guild=True), MEMBER: _member(MEMBER),
+        MODERATOR: _member(MODERATOR, moderate_members=True),
+        ADMIN: _member(ADMIN, manage_guild=True, moderate_members=True),
+    }
     guild.get_member = members.get
     guild.fetch_member = AsyncMock(side_effect=discord.NotFound(MagicMock(status=404), "Unknown Member"))
     guild.get_channel = {CHANNEL_ID: channel}.get
@@ -57,6 +72,7 @@ async def _is_owner(user) -> bool:
 def bot(db):
     guild = _guild()
     return SimpleNamespace(
+        pending_application_commands=COMMANDS,
         db=db, guild_settings=GuildSettings(db), guilds=[guild], get_guild={GUILD_ID: guild}.get,
         get_user=lambda _: None, blacklist=Blacklist(db), owner_ids={OWNER}, is_owner=_is_owner, application_id=None, user=None, http_session=None,
     )
@@ -98,7 +114,7 @@ async def test_expired_sessions_are_rejected(bot):
     assert await auth.Sessions(bot.db).get(token) is None
 
 
-async def test_members_without_manage_server_cant_see_the_server(bot):
+async def test_members_without_permissions_cant_see_the_server(bot):
     async with await _client(bot, MEMBER) as client:
         assert (await client.get("/api/me")).json()["guilds"] == []
         assert (await client.get(f"/api/guilds/{GUILD_ID}/settings")).status_code == 404
@@ -158,7 +174,7 @@ async def test_case_edits_follow_the_command_rules(bot):
     other_guild = await models.create(bot.db, Moderation(
         id=None, guild_id=GUILD_ID + 1, user_id=MEMBER, action=ModerationAction.BAN, created=now,
     ))
-    async with await _client(bot, MANAGER) as client:
+    async with await _client(bot, MODERATOR) as client:
         url = f"/api/guilds/{GUILD_ID}/cases"
         listed = (await client.get(url, params={"user_id": str(MEMBER)})).json()
         assert listed["total"] == 1 and listed["cases"][0]["id"] == active.id
@@ -273,3 +289,41 @@ async def test_owner_support_access_is_marked_and_logged(bot, caplog):
         assert (await client.get(base)).json()["support"] is False
     async with await _client(bot, 999) as client:
         assert (await client.get(base)).status_code == 404
+
+
+async def test_each_dashboard_part_needs_its_commands_permission(bot):
+    base = f"/api/guilds/{GUILD_ID}"
+    bot.guilds[0].roles = []
+    parts = ("settings", "punishments", "bad-words", "auto-responses", "level-rewards", "shop", "cases")
+
+    async def statuses(user_id):
+        async with await _client(bot, user_id) as client:
+            return {part: (await client.get(f"{base}/{part}")).status_code for part in parts}, (await client.get(base)).json()
+
+    opened, overview = await statuses(MODERATOR)
+    assert [part for part in parts if opened[part] == 200] == ["cases"]
+    assert overview["areas"] == ["moderation"]
+    assert overview["channels"] == []
+
+    opened, overview = await statuses(MANAGER)
+    assert [part for part in parts if opened[part] == 404] == ["cases"]
+    assert len(overview["channels"]) == 1
+
+    opened, overview = await statuses(ADMIN)
+    assert set(opened.values()) == {200}
+    assert overview["support"] is False
+
+    async with await _client(bot, MODERATOR) as client:
+        assert len((await client.get("/api/me")).json()["guilds"]) == 1
+
+
+async def test_a_command_everyone_can_use_opens_nothing(bot):
+    bot.pending_application_commands = [SimpleNamespace(name="settings", default_member_permissions=None)]
+    async with await _client(bot, ADMIN) as client:
+        assert (await client.get(f"/api/guilds/{GUILD_ID}/settings")).status_code == 404
+        assert (await client.get(f"/api/guilds/{GUILD_ID}/shop")).status_code == 404
+
+
+def test_every_dashboard_area_is_a_restricted_command():
+    commands = {c.name: c.default_member_permissions for c in DakarBot().pending_application_commands}
+    assert all(commands[area] is not None and commands[area].value for area in AREAS)

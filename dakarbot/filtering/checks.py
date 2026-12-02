@@ -201,7 +201,7 @@ async def _check_caps(
     if uppercase <= 5 or (uppercase / (lowercase + uppercase) < 0.7):
         return CheckOutcome.NOT_TRIGGERED
 
-    return await _delete_and_warn(bot, message, "Using too many capital letters", "Don't use that many capital letters!")
+    return await _delete_and_warn(bot, message, "Using too many capital letters", "Please don't use that many capitals!")
 
 
 def _includes_invite(content: str) -> bool:
@@ -227,7 +227,7 @@ async def _check_invites(
     if allowed:
         return CheckOutcome.NOT_TRIGGERED
 
-    return await _delete_and_warn(bot, message, "Sending invite links", "Invites are not allowed here!")
+    return await _delete_and_warn(bot, message, "Sending invite links", "Invites aren't allowed here!")
 
 
 # ---- cooldown checks ----

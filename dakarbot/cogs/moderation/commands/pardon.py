@@ -44,6 +44,6 @@ class PardonModal(ActionModal):
         try:
             count = max(1, min(100, int(self.count_input.value))) if self.count_input.value else 1
         except ValueError:
-            await interaction.response.send_message("Strike count must be a whole number.", ephemeral=True)
+            await interaction.response.send_message("The strike count has to be a whole number.", ephemeral=True)
             return
         await run(self.cog, ctx, self.target, self.reason, self.comment, count)

@@ -19,11 +19,12 @@ const EMPTY: Draft = {
 };
 
 export function Filters() {
+  const areas = useGuild().data?.areas ?? [];
   return (
     <>
-      <FilterList kind="bad-words" title="Bad words"
-        intro="Messages that match one of these get deleted. You can also choose a punishment for the sender." />
-      <FilterList kind="auto-responses" title="Auto-responses" intro="DakarBot replies when a message matches one of these." />
+      {areas.includes("bad-word") && <FilterList kind="bad-words" title="Bad words"
+        intro="Messages that match one of these get deleted. You can also choose a punishment for the sender." />}
+      {areas.includes("auto-response") && <FilterList kind="auto-responses" title="Auto-responses" intro="DakarBot replies when a message matches one of these." />}
     </>
   );
 }

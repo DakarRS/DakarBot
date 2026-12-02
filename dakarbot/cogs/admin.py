@@ -23,7 +23,7 @@ MANAGE_GUILD_PERMS = discord.Permissions(manage_guild=True)
 
 class AdminCog(DakarCog, name="Admin"):
     @discord.slash_command(
-        name="export", description="Export all data DakarBot stores about this guild.",
+        name="export", description="Export everything DakarBot stores about this server.",
         default_member_permissions=MANAGE_GUILD_PERMS,
     )
     @commands.cooldown(1, 60, commands.BucketType.guild)
@@ -38,24 +38,24 @@ class AdminCog(DakarCog, name="Admin"):
             filename += ".gz"
 
         if len(raw) > ctx.guild.filesize_limit:
-            await ctx.respond("Unable to upload the exported data: the file is too large.", ephemeral=True)
+            await ctx.respond("The export is too big to upload here.", ephemeral=True)
             return
 
         await ctx.respond(
-            content="Here's your exported data.",
+            content="Here's the export.",
             file=discord.File(io.BytesIO(raw), filename=filename),
             ephemeral=True,
         )
 
     @discord.slash_command(
-        name="import", description="Import data exported by DakarBot, ModBot, or Vortex.",
+        name="import", description="Import an export from DakarBot, ModBot or Vortex.",
         default_member_permissions=MANAGE_GUILD_PERMS,
     )
     @commands.cooldown(1, 60, commands.BucketType.guild)
     async def import_(
         self,
         ctx: discord.ApplicationContext,
-        data: discord.Option(discord.Attachment, description="Data exported from DakarBot, ModBot, or Vortex"),
+        data: discord.Option(discord.Attachment, description="The export from DakarBot, ModBot or Vortex"),
     ) -> None:
         await ctx.defer(ephemeral=True)
 
@@ -66,8 +66,7 @@ class AdminCog(DakarCog, name="Admin"):
                 raw = gzip.decompress(raw)
             except OSError:
                 await ctx.respond(
-                    "Failed to decompress gzip data. Make sure the file you're trying to upload"
-                    " is valid gzip.",
+                    "I couldn't open that gzip file, are you sure it's valid?",
                     ephemeral=True,
                 )
                 return
@@ -75,7 +74,7 @@ class AdminCog(DakarCog, name="Admin"):
 
         if not filename.endswith(".json"):
             await ctx.respond(
-                "Unknown file ending. Only .json and .json.gz files are supported.", ephemeral=True
+                "I can only import .json and .json.gz files.", ephemeral=True
             )
             return
 
@@ -83,7 +82,7 @@ class AdminCog(DakarCog, name="Admin"):
             parsed = json.loads(raw.decode("utf-8"))
         except (json.JSONDecodeError, UnicodeDecodeError):
             await ctx.respond(
-                "Failed to parse JSON data. Make sure the file you're trying to upload is valid JSON.",
+                "I couldn't read that file, are you sure it's valid JSON?",
                 ephemeral=True,
             )
             return
@@ -91,7 +90,7 @@ class AdminCog(DakarCog, name="Admin"):
         fmt = data_transfer.detect_format(parsed)
         if fmt is None:
             await ctx.respond(
-                "Unknown data type. Only ModBot and Vortex data are currently supported.",
+                "I don't recognize this data. It has to be an export from DakarBot, ModBot or Vortex.",
                 ephemeral=True,
             )
             return
@@ -104,7 +103,7 @@ class AdminCog(DakarCog, name="Admin"):
         except Exception:
             logger.exception("Failed to import %s data for guild %s", fmt, ctx.guild.id)
             await ctx.respond(
-                "Failed to import this data — check the bot's logs for details.", ephemeral=True
+                "Something went wrong while importing this. The details are in the bot's logs.", ephemeral=True
             )
             return
 

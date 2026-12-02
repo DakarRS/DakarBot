@@ -22,7 +22,7 @@ PURGE_MAX_AGE_SECONDS = 14 * 24 * 3600
 
 class GuildCog(DakarCog, name="Guild"):
     @discord.slash_command(
-        name="server", description="Show information about this server.",
+        name="server", description="Show info about this server.",
         default_member_permissions=VIEW_AUDIT_LOG_PERMS,
     )
     async def server(self, ctx: discord.ApplicationContext) -> None:
@@ -74,7 +74,7 @@ class GuildCog(DakarCog, name="Guild"):
         await ctx.respond(view=LayoutView(container, discord.ui.ActionRow(icon_button), timeout=180))
 
     @discord.slash_command(
-        name="role", description="Show information about a role.", default_member_permissions=VIEW_AUDIT_LOG_PERMS
+        name="role", description="Show info about a role.", default_member_permissions=VIEW_AUDIT_LOG_PERMS
     )
     async def role(
         self, ctx: discord.ApplicationContext, role: discord.Option(discord.Role, description="The role to view")
@@ -101,7 +101,7 @@ class GuildCog(DakarCog, name="Guild"):
         await ctx.respond(view=LayoutView(container))
 
     @discord.slash_command(
-        name="id", description="Search for users in the member and ban list.",
+        name="id", description="Search for users in the members and bans.",
         default_member_permissions=VIEW_AUDIT_LOG_PERMS,
     )
     async def id_search(
@@ -137,7 +137,7 @@ class GuildCog(DakarCog, name="Guild"):
         await ctx.respond(view=LayoutView(container))
 
     @discord.slash_command(
-        name="purge", description="Bulk delete messages matching a filter.",
+        name="purge", description="Delete multiple messages at once, based on a filter.",
         default_member_permissions=MANAGE_MESSAGES_PERMS,
     )
     async def purge(
@@ -147,7 +147,7 @@ class GuildCog(DakarCog, name="Guild"):
         author: discord.Option(discord.User, description="Only delete messages sent by this user", required=False, default=None),
         regex: discord.Option(str, description="Only delete messages matching this regex, e.g. '/foo/i'", required=False, default=None),
         limit: discord.Option(
-            int, description="Test filters against the last x messages (default: 100)",
+            int, description="How many recent messages to check (default: 100)",
             required=False, default=100, min_value=1, max_value=1000,
         ),
     ) -> None:
@@ -177,7 +177,7 @@ class GuildCog(DakarCog, name="Guild"):
 
         to_delete = [msg async for msg in ctx.channel.history(limit=limit) if matches(msg)]
         if not to_delete:
-            await ctx.respond("No messages matched your filters.", ephemeral=True)
+            await ctx.respond("There are no messages that match that.", ephemeral=True)
             return
 
         await ctx.channel.delete_messages(to_delete)

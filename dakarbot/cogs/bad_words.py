@@ -58,7 +58,7 @@ def _updated_punishment(
 
 class BadWordsCog(DakarCog, name="BadWords"):
     bad_word = discord.SlashCommandGroup(
-        "bad-word", "Manage words/phrases that get automatically filtered.", default_member_permissions=MANAGE_GUILD
+        "bad-word", "Manage the words and phrases that get filtered.", default_member_permissions=MANAGE_GUILD
     )
 
     async def _get(self, ctx: discord.ApplicationContext, id: int) -> Optional[BadWord]:
@@ -71,22 +71,22 @@ class BadWordsCog(DakarCog, name="BadWords"):
     async def add(
         self,
         ctx: discord.ApplicationContext,
-        trigger_type: discord.Option(str, description="How to match the trigger", choices=TRIGGER_TYPE_CHOICES),
-        trigger: discord.Option(str, description="The trigger content"),
+        trigger_type: discord.Option(str, description="How a message should match", choices=TRIGGER_TYPE_CHOICES),
+        trigger: discord.Option(str, description="What to look for in a message"),
         global_: discord.Option(bool, description="Apply to every channel?", name="global", default=False),
         channel: discord.Option(
             discord.TextChannel, description="Channel to scope this to (if not global)", required=False, default=None
         ),
         response: discord.Option(
-            str, description="Message shown when triggered ('disabled' = none)", required=False, default="disabled"
+            str, description="What to reply when it matches ('disabled' for no reply)", required=False, default="disabled"
         ),
         punishment: discord.Option(str, description="Punishment to apply", choices=PUNISHMENT_CHOICES, default="none"),
         duration: discord.Option(str, description="e.g. '1d' (mute/ban only)", required=False, default=None),
         strike_count: discord.Option(
             int, description="Strikes to apply (strike punishment only)", required=False, default=None
         ),
-        priority: discord.Option(int, description="Higher priority filters are checked first", default=0),
-        dm: discord.Option(str, description="Direct message to send the user", required=False, default=None),
+        priority: discord.Option(int, description="Filters with a higher priority are checked first", default=0),
+        dm: discord.Option(str, description="DM to send to the user", required=False, default=None),
     ) -> None:
         try:
             word = BadWord(
@@ -113,9 +113,9 @@ class BadWordsCog(DakarCog, name="BadWords"):
         ctx: discord.ApplicationContext,
         id: discord.Option(int, description="Bad-word id", autocomplete=_id_autocomplete),
         trigger_type: discord.Option(
-            str, description="How to match the trigger", choices=TRIGGER_TYPE_CHOICES, required=False, default=None
+            str, description="How a message should match", choices=TRIGGER_TYPE_CHOICES, required=False, default=None
         ),
-        trigger: discord.Option(str, description="The trigger content", required=False, default=None),
+        trigger: discord.Option(str, description="What to look for in a message", required=False, default=None),
         global_: discord.Option(
             bool, description="Apply to every channel?", name="global", required=False, default=None
         ),
@@ -123,7 +123,7 @@ class BadWordsCog(DakarCog, name="BadWords"):
             discord.TextChannel, description="Channel to scope this to (if not global)", required=False, default=None
         ),
         response: discord.Option(
-            str, description="Message shown when triggered ('disabled' = none)", required=False, default=None
+            str, description="What to reply when it matches ('disabled' for no reply)", required=False, default=None
         ),
         punishment: discord.Option(
             str, description="Punishment to apply", choices=PUNISHMENT_CHOICES, required=False, default=None
@@ -133,9 +133,9 @@ class BadWordsCog(DakarCog, name="BadWords"):
             int, description="Strikes to apply (strike punishment only)", required=False, default=None
         ),
         priority: discord.Option(
-            int, description="Higher priority filters are checked first", required=False, default=None
+            int, description="Filters with a higher priority are checked first", required=False, default=None
         ),
-        dm: discord.Option(str, description="Direct message to send the user ('disabled' = none)",
+        dm: discord.Option(str, description="DM to send to the user ('disabled' for none)",
                            required=False, default=None),
     ) -> None:
         word = await self._get(ctx, id)

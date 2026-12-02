@@ -73,7 +73,7 @@ class ConfirmView(LayoutView):
 
     async def _allowed(self, interaction: discord.Interaction) -> bool:
         if self._user_id is not None and interaction.user.id != self._user_id:
-            await interaction.response.send_message("This prompt isn't for you.", ephemeral=True)
+            await interaction.response.send_message("This isn't for you.", ephemeral=True)
             return False
         return True
 
@@ -116,7 +116,7 @@ def format_list_or_inline(items: Sequence[str], threshold: int = 3) -> str:
     return "\n".join(f"- {item}" for item in items)
 
 
-INTERACTION_FAILED = "Something went wrong. The error has been reported."
+INTERACTION_FAILED = "Something went wrong. I've reported the error."
 
 
 def timestamp(unix: int, style: str = "R") -> str:

@@ -287,9 +287,9 @@ def apply_edit(
 ) -> None:
     """Applies an edit in place. `duration` is seconds, or None for permanent."""
     if reason is None and comment is None and duration is UNCHANGED and count is None:
-        raise CaseEditError("Give at least one field to edit.")
+        raise CaseEditError("You have to change at least one thing.")
     if duration is not UNCHANGED and not moderation.active:
-        raise CaseEditError("Can't change the duration of an inactive case.")
+        raise CaseEditError("You can't change the duration of a case that isn't active anymore.")
     if count is not None and moderation.action not in (ModerationAction.STRIKE, ModerationAction.PARDON):
         raise CaseEditError("Only strike and pardon cases have a count.")
     if reason is not None:

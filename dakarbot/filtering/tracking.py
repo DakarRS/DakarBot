@@ -85,7 +85,7 @@ async def check_spam(bot: DakarBot, message: discord.Message, limit: int, timeou
     await _bulk_delete(bot, [entry.message for entry in tracker.entries], "Sending messages too quickly")
     if not tracker.warned:
         tracker.warned = True
-        await send_warning(bot, message, "Stop sending messages this fast!", timeout_seconds)
+        await send_warning(bot, message, "You're sending messages too fast, slow down!", timeout_seconds)
     return True
 
 
@@ -104,7 +104,7 @@ async def check_similar(bot: DakarBot, message: discord.Message, limit: int, tim
     await _bulk_delete(bot, similar, "Repeating messages")
     if not tracker.warned:
         tracker.warned = True
-        await send_warning(bot, message, "Stop repeating your messages!", timeout_seconds)
+        await send_warning(bot, message, "Please stop sending the same message!", timeout_seconds)
     return True
 
 

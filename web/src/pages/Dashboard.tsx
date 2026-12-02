@@ -41,7 +41,7 @@ export function Dashboard() {
       </div>
       {guilds.length === 0 && (
         <p className="muted">
-          There's nothing here yet. You'll see servers that have DakarBot and where you have the Manage Server permission.
+          There's nothing here yet. You'll see servers that have DakarBot and where you have the Manage Server or Timeout Members permission.
         </p>
       )}
       <div className="grid">

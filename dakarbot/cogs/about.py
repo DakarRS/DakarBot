@@ -28,7 +28,7 @@ class AboutCog(DakarCog, name="About"):
         self._process = psutil.Process()
         self._process.cpu_percent()  # first call only primes the counter
 
-    @discord.slash_command(name="about", description="Show information about the bot.", **EVERYWHERE)
+    @discord.slash_command(name="about", description="Show some info about the bot.", **EVERYWHERE)
     async def about(self, ctx: discord.ApplicationContext) -> None:
         bot = self.bot
         users = sum(g.member_count or 0 for g in bot.guilds)
@@ -49,7 +49,7 @@ class AboutCog(DakarCog, name="About"):
             f"**Library:** py-cord {discord.__version__}",
         ])
 
-        heading = discord.ui.TextDisplay(f"## {bot.user.name}\nA moderation and community bot.")
+        heading = discord.ui.TextDisplay(f"## {bot.user.name}\nA bot for moderation, leveling, games and more.")
         avatar = discord.ui.Thumbnail(url=bot.user.display_avatar.url)
         container = discord.ui.Container(
             discord.ui.Section(heading, accessory=avatar),

@@ -106,17 +106,17 @@ class CurrencyCog(DakarCog, name="Currency"):
         if outcome.result is WorkResult.EARNED:
             text, color = f"You worked hard and earned **{change:,}** {name}.", discord.Color.green()
         elif outcome.result is WorkResult.NOTHING:
-            text, color = "You showed up late and didn't earn anything today.", discord.Color.light_grey()
+            text, color = "You showed up late, so you didn't earn anything this time.", discord.Color.light_grey()
         elif change:
             text, color = f"You broke a machine and your boss charged you **{-change:,}** {name}.", discord.Color.red()
         else:
-            text, color = "You broke a machine, but you had nothing for your boss to charge.", discord.Color.red()
+            text, color = "You broke a machine, but you didn't have any money for your boss to take.", discord.Color.red()
         text += f"\n-# Balance: {new_balance:,} {name}"
         await ctx.respond(view=panel(text, color))
         if change:
             await self.log_change(ctx.guild, "Work", self.bot.user, ctx.author, change, new_balance)
 
-    @discord.slash_command(name="daily", description="Claim your daily reward. Come back every day for a streak.")
+    @discord.slash_command(name="daily", description="Claim your daily reward. You get more if you come back every day.")
     @commands.cooldown(1, 3, commands.BucketType.member)
     async def daily(self, ctx: discord.ApplicationContext) -> None:
         today = utc_today()

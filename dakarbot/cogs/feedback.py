@@ -108,7 +108,7 @@ class FeedbackCog(DakarCog, name="Feedback"):
         message = await channel.send(view=view, allowed_mentions=discord.AllowedMentions.none())
         view.stop()  # clicks go through on_interaction, not this in-memory view
         await self.store.set_message(record.id, message.channel.id, message.id)
-        await ctx.respond("Thanks, your suggestion was sent to the developers.", ephemeral=True)
+        await ctx.respond("Thanks! I've sent your suggestion to the developer.", ephemeral=True)
 
     @commands.Cog.listener()
     async def on_interaction(self, interaction: discord.Interaction) -> None:

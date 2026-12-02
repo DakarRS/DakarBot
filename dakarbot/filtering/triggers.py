@@ -132,7 +132,7 @@ def parse_trigger(trigger_type: str, value: str) -> Trigger:
     except ValueError:
         raise FilterError(f"Invalid trigger type {trigger_type}") from None
     if not value:
-        raise FilterError("Empty triggers are not allowed")
+        raise FilterError("The trigger can't be empty.")
     if type_ is TriggerType.REGEX:
         content, flags, _ = parse_regex_literal(value)
         return Trigger(type=type_, content=content, flags=flags)

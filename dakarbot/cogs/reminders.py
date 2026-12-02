@@ -44,7 +44,7 @@ class RemindersCog(DakarCog, name="Reminders"):
 
     remind = discord.SlashCommandGroup("remind", "Set reminders for yourself.", **EVERYWHERE)
 
-    @remind.command(name="in", description="Remind you about something after a while.")
+    @remind.command(name="in", description="Get a reminder about something.")
     async def remind_in(
         self,
         ctx: discord.ApplicationContext,
@@ -57,7 +57,7 @@ class RemindersCog(DakarCog, name="Reminders"):
             await ctx.respond("Reminders can be at most 10 years away.", ephemeral=True)
             return
         if seconds is None:
-            await ctx.respond("I didn't understand that time. Try something like 10m, 2h or 1d 12h.", ephemeral=True)
+            await ctx.respond("I don't understand that time. You can use something like 10m, 2h or 1d 12h.", ephemeral=True)
             return
         # Only remember the channel if the bot can post there, for the DM fallback.
         channel_id = ctx.channel_id if ctx.guild_id and self.bot.get_guild(ctx.guild_id) else None

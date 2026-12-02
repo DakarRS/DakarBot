@@ -11,7 +11,7 @@ from ..filtering.models import AutoResponse, BadWord, set_scope
 from ..filtering.triggers import FilterError, TriggerType, parse_trigger
 from ..moderation.duration import format_duration, parse_duration_option
 from ..moderation.models import Punishment, PunishmentAction
-from .access import Managed, ManagedGuild
+from .access import AutoResponseArea, BadWordArea, Managed
 from .deps import Bot, Snowflake, bad_request, not_found
 
 router = APIRouter(prefix="/guilds/{guild_id}")
@@ -104,17 +104,17 @@ def _auto_response(body: AutoResponseIn, managed: Managed, response_id: Optional
 
 
 @router.get("/bad-words")
-async def list_bad_words(managed: ManagedGuild, bot: Bot) -> list[dict[str, Any]]:
+async def list_bad_words(managed: BadWordArea, bot: Bot) -> list[dict[str, Any]]:
     return [_bad_word_out(w) for w in await models.get_all_bad_words(bot.db, managed.guild.id)]
 
 
 @router.post("/bad-words", status_code=201)
-async def create_bad_word(body: BadWordIn, managed: ManagedGuild, bot: Bot) -> dict[str, Any]:
+async def create_bad_word(body: BadWordIn, managed: BadWordArea, bot: Bot) -> dict[str, Any]:
     return _bad_word_out(await models.create_bad_word(bot.db, _bad_word(body, managed, None)))
 
 
 @router.put("/bad-words/{word_id}")
-async def update_bad_word(word_id: int, body: BadWordIn, managed: ManagedGuild, bot: Bot) -> dict[str, Any]:
+async def update_bad_word(word_id: int, body: BadWordIn, managed: BadWordArea, bot: Bot) -> dict[str, Any]:
     if await models.get_bad_word(bot.db, managed.guild.id, word_id) is None:
         raise not_found("That bad word doesn't exist.")
     word = _bad_word(body, managed, word_id)
@@ -123,7 +123,7 @@ async def update_bad_word(word_id: int, body: BadWordIn, managed: ManagedGuild, 
 
 
 @router.delete("/bad-words/{word_id}", status_code=204)
-async def delete_bad_word(word_id: int, managed: ManagedGuild, bot: Bot) -> Response:
+async def delete_bad_word(word_id: int, managed: BadWordArea, bot: Bot) -> Response:
     if await models.get_bad_word(bot.db, managed.guild.id, word_id) is None:
         raise not_found("That bad word doesn't exist.")
     await models.delete_bad_word(bot.db, managed.guild.id, word_id)
@@ -131,17 +131,17 @@ async def delete_bad_word(word_id: int, managed: ManagedGuild, bot: Bot) -> Resp
 
 
 @router.get("/auto-responses")
-async def list_auto_responses(managed: ManagedGuild, bot: Bot) -> list[dict[str, Any]]:
+async def list_auto_responses(managed: AutoResponseArea, bot: Bot) -> list[dict[str, Any]]:
     return [_filter_out(r) for r in await models.get_all_auto_responses(bot.db, managed.guild.id)]
 
 
 @router.post("/auto-responses", status_code=201)
-async def create_auto_response(body: AutoResponseIn, managed: ManagedGuild, bot: Bot) -> dict[str, Any]:
+async def create_auto_response(body: AutoResponseIn, managed: AutoResponseArea, bot: Bot) -> dict[str, Any]:
     return _filter_out(await models.create_auto_response(bot.db, _auto_response(body, managed, None)))
 
 
 @router.put("/auto-responses/{response_id}")
-async def update_auto_response(response_id: int, body: AutoResponseIn, managed: ManagedGuild, bot: Bot) -> dict[str, Any]:
+async def update_auto_response(response_id: int, body: AutoResponseIn, managed: AutoResponseArea, bot: Bot) -> dict[str, Any]:
     if await models.get_auto_response(bot.db, managed.guild.id, response_id) is None:
         raise not_found("That auto-response doesn't exist.")
     item = _auto_response(body, managed, response_id)
@@ -150,7 +150,7 @@ async def update_auto_response(response_id: int, body: AutoResponseIn, managed: 
 
 
 @router.delete("/auto-responses/{response_id}", status_code=204)
-async def delete_auto_response(response_id: int, managed: ManagedGuild, bot: Bot) -> Response:
+async def delete_auto_response(response_id: int, managed: AutoResponseArea, bot: Bot) -> Response:
     if await models.get_auto_response(bot.db, managed.guild.id, response_id) is None:
         raise not_found("That auto-response doesn't exist.")
     await models.delete_auto_response(bot.db, managed.guild.id, response_id)

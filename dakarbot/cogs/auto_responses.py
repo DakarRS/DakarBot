@@ -36,7 +36,7 @@ def _detail(response: AutoResponse) -> str:
 
 class AutoResponsesCog(DakarCog, name="AutoResponses"):
     auto_response = discord.SlashCommandGroup(
-        "auto-response", "Manage automatic replies to trigger phrases.", default_member_permissions=MANAGE_GUILD
+        "auto-response", "Manage automatic replies to certain messages.", default_member_permissions=MANAGE_GUILD
     )
 
     async def _get(self, ctx: discord.ApplicationContext, id: int) -> Optional[AutoResponse]:
@@ -49,8 +49,8 @@ class AutoResponsesCog(DakarCog, name="AutoResponses"):
     async def add(
         self,
         ctx: discord.ApplicationContext,
-        trigger_type: discord.Option(str, description="How to match the trigger", choices=TRIGGER_TYPE_CHOICES),
-        trigger: discord.Option(str, description="The trigger content"),
+        trigger_type: discord.Option(str, description="How a message should match", choices=TRIGGER_TYPE_CHOICES),
+        trigger: discord.Option(str, description="What to look for in a message"),
         response: discord.Option(str, description="What to reply with"),
         global_: discord.Option(bool, description="Apply to every channel?", name="global", default=False),
         channel: discord.Option(
@@ -79,9 +79,9 @@ class AutoResponsesCog(DakarCog, name="AutoResponses"):
         ctx: discord.ApplicationContext,
         id: discord.Option(int, description="Auto-response id", autocomplete=_id_autocomplete),
         trigger_type: discord.Option(
-            str, description="How to match the trigger", choices=TRIGGER_TYPE_CHOICES, required=False, default=None
+            str, description="How a message should match", choices=TRIGGER_TYPE_CHOICES, required=False, default=None
         ),
-        trigger: discord.Option(str, description="The trigger content", required=False, default=None),
+        trigger: discord.Option(str, description="What to look for in a message", required=False, default=None),
         response: discord.Option(str, description="What to reply with", required=False, default=None),
         global_: discord.Option(
             bool, description="Apply to every channel?", name="global", required=False, default=None
