@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api, type Case, type CasePage } from "../../api";
 import { ErrorText, Field, Loading } from "../../components";
-import { useGuildId } from "../../guild";
+import { useCanEdit, useGuildId } from "../../guild";
 
 const TIMED = new Set(["mute", "ban"]);
 const COUNTED = new Set(["strike", "pardon"]);
@@ -12,6 +12,7 @@ const when = (seconds: number) => new Date(seconds * 1000).toLocaleString();
 export function Cases() {
   const guildId = useGuildId();
   const client = useQueryClient();
+  const canEdit = useCanEdit("moderation");
   const [userId, setUserId] = useState("");
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<number | null>(null);
@@ -30,6 +31,7 @@ export function Cases() {
   return (
     <div className="block">
       <h2>Cases</h2>
+      {!canEdit && <p className="muted">You can see this, but you don't have the permission to change it.</p>}
       <input className="search" placeholder="Filter by user id" value={userId}
         onChange={(e) => { setUserId(e.target.value); setPage(1); }} />
       {!query.data ? <Loading error={query.error} /> : (
@@ -54,7 +56,7 @@ export function Cases() {
               {c.comment && <div className="muted">Comment: {c.comment}</div>}
               {editing === c.id ? (
                 <CaseEditor guildId={guildId} item={c} onDone={() => setEditing(null)} />
-              ) : (
+              ) : canEdit && (
                 <div className="row">
                   <button onClick={() => setEditing(c.id)}>Edit</button>
                   <button onClick={() => confirm(`Delete case #${c.id}?`) && remove.mutate(c.id)}>Delete</button>

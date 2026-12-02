@@ -15,6 +15,11 @@ export function useGuild() {
   return useQuery({ queryKey: ["guild", id], queryFn: () => api<Guild>(`/guilds/${id}`) });
 }
 
+/** Whether the signed-in user can change what `command` manages. */
+export function useCanEdit(command: string): boolean {
+  return useGuild().data?.areas.includes(command) ?? false;
+}
+
 export function useSettings() {
   const id = useGuildId();
   return useQuery({ queryKey: ["settings", id], queryFn: () => api<Settings>(`/guilds/${id}/settings`) });

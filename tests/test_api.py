@@ -291,30 +291,55 @@ async def test_owner_support_access_is_marked_and_logged(bot, caplog):
         assert (await client.get(base)).status_code == 404
 
 
-async def test_each_dashboard_part_needs_its_commands_permission(bot):
+async def test_dashboard_parts_are_read_only_without_their_commands_permission(bot):
     base = f"/api/guilds/{GUILD_ID}"
     bot.guilds[0].roles = []
     parts = ("settings", "punishments", "bad-words", "auto-responses", "level-rewards", "shop", "cases")
+    changes = {
+        "settings": ("PATCH", "settings", {"caps_enabled": True}),
+        "ladder": ("PUT", "punishments/2", {"action": "kick"}),
+        "muted role": ("PUT", "muted-role", {}),
+        "bad word": ("DELETE", "bad-words/1", None),
+        "auto-response": ("DELETE", "auto-responses/1", None),
+        "level reward": ("DELETE", "level-rewards/1", None),
+        "shop": ("DELETE", "shop/1", None),
+        "case": ("DELETE", "cases/1", None),
+    }
 
-    async def statuses(user_id):
+    async def access(user_id):
         async with await _client(bot, user_id) as client:
-            return {part: (await client.get(f"{base}/{part}")).status_code for part in parts}, (await client.get(base)).json()
+            viewed = {(await client.get(f"{base}/{part}")).status_code for part in parts}
+            denied = [name for name, (method, path, body) in changes.items()
+                      if (await client.request(method, f"{base}/{path}", json=body)).status_code == 403]
+            return viewed, denied, (await client.get(base)).json()
 
-    opened, overview = await statuses(MODERATOR)
-    assert [part for part in parts if opened[part] == 200] == ["cases"]
+    viewed, denied, overview = await access(MODERATOR)
+    assert viewed == {200}
+    assert denied == [name for name in changes if name != "case"]
     assert overview["areas"] == ["moderation"]
-    assert overview["channels"] == []
-
-    opened, overview = await statuses(MANAGER)
-    assert [part for part in parts if opened[part] == 404] == ["cases"]
     assert len(overview["channels"]) == 1
+    assert await bot.guild_settings.get_caps_enabled(GUILD_ID) is False
 
-    opened, overview = await statuses(ADMIN)
-    assert set(opened.values()) == {200}
+    viewed, denied, _ = await access(MANAGER)
+    assert viewed == {200}
+    assert denied == ["case"]
+
+    viewed, denied, overview = await access(ADMIN)
+    assert denied == []
     assert overview["support"] is False
 
+    async with await _client(bot, MEMBER) as client:
+        assert (await client.get(f"{base}/cases")).status_code == 404
+        assert (await client.delete(f"{base}/cases/1")).status_code == 404
+
+
+async def test_private_channels_are_hidden_from_people_who_only_view_settings(bot):
+    bot.guilds[0].roles = []
+    bot.guilds[0].text_channels[0].permissions_for.return_value = discord.Permissions.none()
     async with await _client(bot, MODERATOR) as client:
-        assert len((await client.get("/api/me")).json()["guilds"]) == 1
+        assert (await client.get(f"/api/guilds/{GUILD_ID}")).json()["channels"] == []
+    async with await _client(bot, MANAGER) as client:
+        assert len((await client.get(f"/api/guilds/{GUILD_ID}")).json()["channels"]) == 1
 
 
 async def test_a_command_everyone_can_use_opens_nothing(bot):

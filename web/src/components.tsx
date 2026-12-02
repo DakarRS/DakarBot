@@ -34,6 +34,7 @@ export function ChannelSelect({
   return (
     <select value={value ?? ""} onChange={(e) => onChange(e.target.value || null)}>
       <option value="">{none}</option>
+      {value && !channels.some((c) => c.id === value) && <option value={value}>Hidden or deleted channel</option>}
       {channels.map((c) => (
         <option key={c.id} value={c.id}>#{c.name}{c.postable ? "" : " (I can't post here)"}</option>
       ))}
@@ -56,6 +57,16 @@ export function RoleName({ roles, id }: { roles: Role[]; id: string | null }) {
   const role = roles.find((r) => r.id === id);
   if (!id) return <span className="muted">None</span>;
   return <span className="pill" style={{ color: role?.color ?? undefined }}>@{role?.name ?? "deleted role"}</span>;
+}
+
+/** Disables everything inside for people who can only view it. */
+export function Editable({ allowed, children }: { allowed: boolean; children: ReactNode }) {
+  return (
+    <fieldset disabled={!allowed}>
+      {!allowed && <p className="muted">You can see this, but you don't have the permission to change it.</p>}
+      {children}
+    </fieldset>
+  );
 }
 
 /** Local copy of `source` to edit, reset whenever `source` changes. */

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { BadWord, Channel, FilterBase } from "../../api";
-import { ErrorText, Field, Loading, Toggle } from "../../components";
-import { useGuild, useResource } from "../../guild";
+import { Editable, ErrorText, Field, Loading, Toggle } from "../../components";
+import { useCanEdit, useGuild, useResource } from "../../guild";
 
 const TRIGGER_TYPES = [
   ["include", "Contains"],
@@ -19,12 +19,11 @@ const EMPTY: Draft = {
 };
 
 export function Filters() {
-  const areas = useGuild().data?.areas ?? [];
   return (
     <>
-      {areas.includes("bad-word") && <FilterList kind="bad-words" title="Bad words"
-        intro="Messages that match one of these get deleted. You can also choose a punishment for the sender." />}
-      {areas.includes("auto-response") && <FilterList kind="auto-responses" title="Auto-responses" intro="DakarBot replies when a message matches one of these." />}
+      <Editable allowed={useCanEdit("bad-word")}><FilterList kind="bad-words" title="Bad words"
+        intro="Messages that match one of these get deleted. You can also choose a punishment for the sender." /></Editable>
+      <Editable allowed={useCanEdit("auto-response")}><FilterList kind="auto-responses" title="Auto-responses" intro="DakarBot replies when a message matches one of these." /></Editable>
     </>
   );
 }

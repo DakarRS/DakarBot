@@ -1,4 +1,6 @@
 import { createRootRoute, createRoute, createRouter, Link, Outlet } from "@tanstack/react-router";
+import { Editable } from "./components";
+import { useCanEdit } from "./guild";
 import { useMe } from "./me";
 import { Commands } from "./pages/Commands";
 import { Dashboard } from "./pages/Dashboard";
@@ -50,6 +52,10 @@ const guildRoute = page("/dashboard/$guildId", GuildLayout);
 const tab = <P extends string>(path: P, component: () => React.ReactNode) =>
   createRoute({ getParentRoute: () => guildRoute, path, component });
 
+/** A tab whose whole page is managed by one command. */
+const editableTab = <P extends string>(path: P, command: string, Page: () => React.ReactNode) =>
+  tab(path, () => <Editable allowed={useCanEdit(command)}><Page /></Editable>);
+
 const routeTree = root.addChildren([
   page("/", Home),
   page("/commands", Commands),
@@ -58,12 +64,12 @@ const routeTree = root.addChildren([
   page("/dashboard", Dashboard),
   page("/owner", Owner),
   guildRoute.addChildren([
-    tab("/", General),
-    tab("/automod", Automod),
-    tab("/moderation", Moderation),
+    editableTab("/", "settings", General),
+    editableTab("/automod", "settings", Automod),
+    editableTab("/moderation", "settings", Moderation),
     tab("/filters", Filters),
-    tab("/leveling", Leveling),
-    tab("/shop", Shop),
+    editableTab("/leveling", "levels-admin", Leveling),
+    editableTab("/shop", "shop-admin", Shop),
     tab("/cases", Cases),
   ]),
 ]);

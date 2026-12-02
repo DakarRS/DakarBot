@@ -1,6 +1,6 @@
-"""Who may use which part of a server's dashboard. Each part needs the same permission as
-the command it mirrors, and bot owners can open everything for support. Anything else is a
-404, so server ids can't be probed."""
+"""Who may use which part of a server's dashboard. Changing a part needs the same permission
+as the command it mirrors; anyone who can change one part can view the rest. Bot owners can
+open everything for support. Anyone else gets a 404, so server ids can't be probed."""
 from __future__ import annotations
 
 import logging
@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from typing import Annotated, Any, Awaitable, Callable, Optional
 
 import discord
-from fastapi import Depends, Request
+from fastapi import Depends, HTTPException, Request
 
 from .auth import CurrentUser
 from .deps import Bot, bad_request, not_found
@@ -34,7 +34,7 @@ def allowed_areas(bot: Any, member: Optional[discord.Member]) -> list[str]:
 class Managed:
     guild: discord.Guild
     member: Optional[discord.Member]  # None for a bot owner giving support
-    areas: list[str]
+    areas: list[str]  # What they can change
 
     def text_channel(self, channel_id: int) -> discord.TextChannel:
         channel = self.guild.get_channel(channel_id)
@@ -66,8 +66,10 @@ async def _managed(guild_id: int, request: Request, user: CurrentUser, bot: Any,
         if request.method != "GET":
             logger.info("Support access: owner %s, %s %s", user.id, request.method, request.url.path)
         return Managed(guild, None, list(AREAS))
-    if not areas or (area is not None and area not in areas):
+    if not areas:
         raise not_found("Server not found.")
+    if request.method != "GET" and area not in areas:
+        raise HTTPException(403, "You don't have permission to change this.")
     return Managed(guild, member, areas)
 
 

@@ -63,7 +63,7 @@ function InviteOverrides({ overrides, defaultAllowed }: { overrides: Record<stri
       <p className="muted">For channels where this should be different from the rest of the server.</p>
       {Object.entries(overrides).map(([id, allowed]) => (
         <div className="row" key={id}>
-          <span>#{channels.find((c) => c.id === id)?.name ?? "deleted channel"}</span>
+          <span>#{channels.find((c) => c.id === id)?.name ?? "hidden or deleted channel"}</span>
           <select value={String(allowed)} onChange={(e) => setOverride(id, e.target.value === "true")}>
             <option value="true">Allowed</option>
             <option value="false">Not allowed</option>

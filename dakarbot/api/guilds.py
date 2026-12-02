@@ -41,15 +41,14 @@ async def me(user: CurrentUser, bot: Bot) -> dict[str, Any]:
 @router.get("/guilds/{guild_id}")
 async def guild_overview(managed: AnyArea) -> dict[str, Any]:
     guild = managed.guild
-    overview = {**guild_summary(guild), "support": managed.member is None, "areas": managed.areas,
-                "channels": [], "roles": []}
-    if managed.areas == ["moderation"]:  # Cases don't need them, and a moderator may not see every channel.
-        return overview
     return {
-        **overview,
+        **guild_summary(guild),
+        "support": managed.member is None,
+        "areas": managed.areas,
         "channels": [
             {"id": str(c.id), "name": c.name, "postable": can_post(c)}
             for c in sorted(guild.text_channels, key=lambda c: c.position)
+            if "settings" in managed.areas or c.permissions_for(managed.member).view_channel
         ],
         "roles": [
             {"id": str(r.id), "name": r.name, "color": str(r.color) if r.color.value else None}
