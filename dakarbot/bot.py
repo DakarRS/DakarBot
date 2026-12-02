@@ -47,6 +47,9 @@ class DakarBot(commands.AutoShardedBot):
             activity=discord.CustomActivity(name="Watching you"),
             owner_ids=set(settings.OWNER_IDS),
             debug_guilds=settings.DEBUG_GUILD_IDS,
+            # Pycord also offers commands in the bot's DMs by default; most need a server.
+            # Commands that work anywhere opt in with EVERYWHERE.
+            default_command_contexts={discord.InteractionContextType.guild},
         )
         self.db: Optional[Database] = None
         self.guild_settings: Optional[GuildSettings] = None

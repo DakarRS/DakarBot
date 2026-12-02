@@ -3,6 +3,7 @@ shutdown as restart, and a read-only take on sql). The whole cog is owner-only."
 import asyncpg
 import discord
 
+from .. import settings
 from ..blacklist import BlacklistKind
 from ..bot import DakarBot, DakarCog
 from ..readonly_sql import QueryRejected, format_result, run_readonly
@@ -31,7 +32,9 @@ class OwnerCog(DakarCog, name="Owner"):
     async def cog_check(self, ctx: discord.ApplicationContext) -> bool:
         return await self.bot.is_owner(ctx.author)
 
-    owner = discord.SlashCommandGroup("owner", "Bot owner tools.", default_member_permissions=ADMINISTRATOR)
+    owner = discord.SlashCommandGroup(
+        "owner", "Bot owner tools.", default_member_permissions=ADMINISTRATOR, guild_ids=settings.OWNER_GUILD_IDS
+    )
     info = owner.create_subgroup("info", "Look up any server or user.")
     blacklist_group = owner.create_subgroup("blacklist", "Bar users or servers from the bot.")
 

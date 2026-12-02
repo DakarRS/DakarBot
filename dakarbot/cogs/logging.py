@@ -125,7 +125,7 @@ class LoggingCog(DakarCog, name="Logging"):
         try:
             await channel.send(view=LayoutView(container), **kwargs)
         except discord.HTTPException:
-            logger.warning("Failed to post log message to channel %s in guild %s", channel_id, guild.id)
+            logger.info("Failed to post log message to channel %s in guild %s", channel_id, guild.id)
 
     @staticmethod
     def _user_section(avatar_url: str, *texts: str) -> discord.ui.Section:

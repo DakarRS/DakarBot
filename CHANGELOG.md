@@ -13,6 +13,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   Discord language, privately. `/translate` translates typed text into a language you
   choose (your own by default). Both work as user apps, so they also work in DMs and
   servers the bot isn't in. Up to 1,500 characters at a time.
+- `/help`: the commands you can use where you ran it, grouped into sections. Server
+  managers also get a short setup guide.
+
+### Changed
+- Automod is off until a server turns it on. Link and attachment cooldowns, spam and
+  similar-message detection no longer delete messages and time members out in a server
+  that hasn't configured them. Turn them on with `/settings`.
+- Server-admin commands like `/settings`, `/ban` and `/bad-word` no longer show up in
+  DMs with the bot, where they couldn't work.
+- `/owner` and `/gifs` can be limited to the owner's own servers with
+  `DAKARBOT_OWNER_GUILD_IDS`, so other servers' admins don't see them.
+- Permission problems in a server, like a log channel the bot can't post in, are no
+  longer reported to the error channel.
+
+### Fixed
+- A filter set to mute permanently, in a server without a muted role, no longer DMs
+  the member that they were muted when they weren't.
 
 ## 2026-11-26
 

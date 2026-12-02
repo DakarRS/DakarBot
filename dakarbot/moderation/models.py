@@ -545,7 +545,7 @@ class ModeratedMember:
         try:
             await channel.send(view=build_case_view(moderation))
         except discord.HTTPException:
-            logger.warning("Failed to post case #%s to log channel in guild %s", moderation.id, self.guild.id)
+            logger.info("Failed to post case #%s to log channel in guild %s", moderation.id, self.guild.id)
 
     async def strike(
         self, reason: str, comment: Optional[str], moderator_id: Optional[int], amount: int = 1
@@ -633,22 +633,25 @@ class ModeratedMember:
         duration: Optional[int] = None,
     ) -> Optional[Moderation]:
         use_timeout = bool(duration) and duration <= TIMEOUT_LIMIT
-        await self._dm("muted", reason, duration, "in")
+        muted_role = None
+        if self.member is not None and not use_timeout:
+            # Checked before the DM, so nobody is told they're muted when they can't be.
+            muted_role_id = await self.guild_settings.get_muted_role_id(self.guild.id)
+            muted_role = self.guild.get_role(muted_role_id) if muted_role_id else None
+            if muted_role is None:
+                logger.info(
+                    "Guild %s: can't mute %s, no valid muted role is configured",
+                    self.guild.id,
+                    self.user.id,
+                )
+                return None
 
+        await self._dm("muted", reason, duration, "in")
         if self.member is not None:
             if use_timeout:
                 until = discord.utils.utcnow() + datetime.timedelta(seconds=duration)
                 await self.member.timeout(until, reason=self._shorten_reason(reason))
             else:
-                muted_role_id = await self.guild_settings.get_muted_role_id(self.guild.id)
-                muted_role = self.guild.get_role(muted_role_id) if muted_role_id else None
-                if muted_role is None:
-                    logger.warning(
-                        "Guild %s: can't mute %s, no valid muted role is configured",
-                        self.guild.id,
-                        self.user.id,
-                    )
-                    return None
                 await self.member.add_roles(muted_role, reason=self._shorten_reason(reason))
 
         expire_time = int(time.time()) + duration if duration else None

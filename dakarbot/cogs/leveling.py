@@ -51,7 +51,7 @@ class LevelingCog(DakarCog, name="Leveling"):
         try:
             await member.add_roles(*roles, reason=f"Reached level {award.level}")
         except discord.HTTPException:
-            logger.warning("Couldn't give level rewards to %s in guild %s", member.id, member.guild.id)
+            logger.info("Couldn't give level rewards to %s in guild %s", member.id, member.guild.id)
             return []
         return roles
 
@@ -70,7 +70,7 @@ class LevelingCog(DakarCog, name="Leveling"):
         try:
             await channel.send(view=panel(text, discord.Color.purple()), allowed_mentions=NO_MENTIONS)
         except discord.HTTPException:
-            logger.warning("Couldn't announce a level-up in channel %s", channel.id)
+            logger.info("Couldn't announce a level-up in channel %s", channel.id)
 
     @discord.slash_command(name="rank", description="Show your level, or someone else's.")
     @commands.guild_only()

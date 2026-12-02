@@ -23,13 +23,15 @@ from .moderation.models import DEFAULT_LADDER, Punishment, PunishmentAction
 # Matches modbot's 10-minute in-memory settings cache eviction.
 CACHE_TTL = 10 * 60
 
-# Defaults, matching GuildSettings.js's #defaults.
+# Automod is opt-in: a server that just added the bot shouldn't see members'
+# messages deleted and timed out before anyone has configured anything.
+DISABLED = -1
 DEFAULT_INVITES_ALLOWED = True
-DEFAULT_LINK_COOLDOWN = 10
-DEFAULT_ATTACHMENT_COOLDOWN = 10
+DEFAULT_LINK_COOLDOWN = DISABLED
+DEFAULT_ATTACHMENT_COOLDOWN = DISABLED
 DEFAULT_CAPS_ENABLED = False
-DEFAULT_ANTI_SPAM = 10
-DEFAULT_SIMILAR_MESSAGES = 3
+DEFAULT_ANTI_SPAM = DISABLED
+DEFAULT_SIMILAR_MESSAGES = DISABLED
 
 
 @dataclass

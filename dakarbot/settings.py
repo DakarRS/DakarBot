@@ -24,6 +24,10 @@ OWNER_IDS = _split_ids(os.environ.get("DAKARBOT_OWNER_IDS"))
 # for local/dev testing. Leave unset in production.
 DEBUG_GUILD_IDS = _split_ids(os.environ.get("DAKARBOT_DEBUG_GUILD_IDS")) or None
 
+# /owner and /gifs register only in these servers, so other servers' admins don't see
+# them. Unset, they register everywhere (still owner-only).
+OWNER_GUILD_IDS = _split_ids(os.environ.get("DAKARBOT_OWNER_GUILD_IDS")) or None
+
 # Errors and warnings are posted here when set.
 _error_channel_raw = os.environ.get("DAKARBOT_ERROR_CHANNEL_ID")
 ERROR_CHANNEL_ID = int(_error_channel_raw) if _error_channel_raw else None

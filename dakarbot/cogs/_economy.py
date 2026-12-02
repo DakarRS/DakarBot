@@ -63,4 +63,4 @@ async def log_change(
     try:
         await channel.send(view=LayoutView(container), allowed_mentions=discord.AllowedMentions.none())
     except discord.HTTPException:
-        logger.warning("Couldn't post to currency log channel %s in guild %s", channel_id, guild.id)
+        logger.info("Couldn't post to currency log channel %s in guild %s", channel_id, guild.id)

@@ -3,6 +3,7 @@ exorium's 20-odd social commands as a single command."""
 import discord
 from discord.ext import commands
 
+from .. import settings
 from ..bot import EVERYWHERE, DakarBot, DakarCog
 from ..social.actions import ACTIONS, ActionError, describe, tally
 from ..social.counts import ActionCounts
@@ -78,7 +79,8 @@ class SocialCog(DakarCog, name="Social"):
         await ctx.respond(view=LayoutView(container))
 
     gifs_group = discord.SlashCommandGroup(
-        "gifs", "Manage the GIFs used by /action.", default_member_permissions=ADMINISTRATOR
+        "gifs", "Manage the GIFs used by /action.", default_member_permissions=ADMINISTRATOR,
+        guild_ids=settings.OWNER_GUILD_IDS,
     )
 
     @gifs_group.command(name="add", description="Add a GIF to an action.")

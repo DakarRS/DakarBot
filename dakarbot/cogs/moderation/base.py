@@ -390,7 +390,7 @@ class ModerationCog(DakarCog, name="Moderation"):
         except discord.NotFound:
             return  # member left again / role deleted mid-flight
         except discord.Forbidden:
-            logger.warning(
+            logger.info(
                 "Missing permissions to restore muted role for member %s in guild %s",
                 member.id,
                 member.guild.id,
@@ -412,4 +412,4 @@ class ModerationCog(DakarCog, name="Moderation"):
         try:
             await channel.send(view=LayoutView(container))
         except discord.HTTPException:
-            logger.warning("Failed to post mute-restore notice to log channel in guild %s", member.guild.id)
+            logger.info("Failed to post mute-restore notice to log channel in guild %s", member.guild.id)

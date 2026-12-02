@@ -105,7 +105,7 @@ async def check_auto_response(db: "Database", message: discord.Message) -> None:
     try:
         await message.reply(response.response[:2000])
     except discord.Forbidden:
-        logger.warning(
+        logger.info(
             "Missing permissions to respond to message in channel %s of guild %s",
             message.channel.id,
             message.guild.id,
@@ -154,7 +154,7 @@ async def _delete_and_warn(bot: "DakarBot", message: discord.Message, reason: st
     try:
         await bot.delete_message(message, reason=reason)
     except discord.Forbidden:
-        logger.warning(
+        logger.info(
             "Missing permissions to delete message in channel %s of guild %s",
             message.channel.id,
             message.guild.id,

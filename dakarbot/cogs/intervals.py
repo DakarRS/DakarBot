@@ -56,7 +56,7 @@ class IntervalsCog(DakarCog, name="Intervals"):
             try:
                 guild = await self.bot.fetch_guild(record.guild_id)
             except discord.HTTPException:
-                logger.warning(
+                logger.info(
                     "Guild %s not found while expiring moderation #%s", record.guild_id, record.id
                 )
                 return

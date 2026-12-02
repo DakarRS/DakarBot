@@ -53,12 +53,12 @@ class ErrorsCog(DakarCog, name="Errors"):
         elif isinstance(error, commands.BotMissingPermissions):
             missing = ", ".join(p.replace("_", " ").title() for p in error.missing_permissions)
             await self._reply(ctx, f"I'm missing these permissions here: {missing}")
-            logger.warning("Missing permissions (%s) for %s", missing, _command_context(ctx))
+            logger.info("Missing permissions (%s) for %s", missing, _command_context(ctx))
         elif isinstance(error, (commands.CheckFailure, discord.CheckFailure)):
             await self._reply(ctx, "You can't use this command here.")
         elif isinstance(original, discord.Forbidden):
             await self._reply(ctx, "I don't have permission to do that here.")
-            logger.warning("Forbidden (%s) in %s", original.text or original.status, _command_context(ctx))
+            logger.info("Forbidden (%s) in %s", original.text or original.status, _command_context(ctx))
         else:
             await self._reply(ctx, INTERACTION_FAILED)
             logger.error("Command failed: %s", _command_context(ctx), exc_info=original)
