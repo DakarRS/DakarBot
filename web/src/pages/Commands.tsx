@@ -40,7 +40,7 @@ function Command({ command: c, open }: { command: CommandInfo; open: boolean }) 
             <Options options={s.options} />
           </div>
         ))}
-        {!c.options.length && !c.subcommands.length && <span className="muted">No options, just run it.</span>}
+        {!c.options.length && !c.subcommands.length && <span className="muted">This one has no options.</span>}
       </div>
     </details>
   );
@@ -63,7 +63,7 @@ export function Commands() {
   return (
     <div className="page">
       <h1>Commands</h1>
-      <p className="muted">Open a command to see its options.</p>
+      <p className="muted">Click on a command to see how to use it.</p>
       <div className="filters">
         <input className="search" type="search" placeholder="Search commands" aria-label="Search commands"
           value={search} onChange={(e) => setSearch(e.target.value)} />
@@ -76,7 +76,7 @@ export function Commands() {
         </div>
       </div>
       {!query.data && <Loading error={query.error} />}
-      {query.data && !sections.length && <p className="muted">No commands match that.</p>}
+      {query.data && !sections.length && <p className="muted">Couldn't find a command for that.</p>}
       {sections.map(({ section, commands }) => (
         <section key={section}>
           <h2 className="section-title">{section} <small>{commands.length}</small></h2>

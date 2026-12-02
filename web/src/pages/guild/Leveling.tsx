@@ -14,7 +14,7 @@ export function Leveling() {
     <div className="block">
       <h2>Level rewards</h2>
       <p className="muted">
-        Roles members get when they reach a level. Where level-ups are announced is on the General tab.
+        Members get these roles when they reach the level. You can choose where level-ups are announced on the General tab.
       </p>
       <table>
         <thead><tr><th>Level</th><th>Role</th><th /></tr></thead>

@@ -4,12 +4,12 @@ import type { ReactNode } from "react";
 import { api, type BotInfo } from "../api";
 
 const FEATURES = [
-  ["Moderation", "Ban, kick, mute and strike with a case history, an automatic punishment ladder and full logs."],
-  ["Automod", "Bad-word and phishing filters, spam, caps, invite and link controls. Off until you turn it on."],
-  ["Leveling", "XP for chatting, coins and role rewards on level-up, and leaderboards."],
-  ["Economy and games", "Daily rewards, a shop with role items, blackjack, slots, duels and trivia."],
-  ["Utility", "Reminders, polls, translation, server and user info. Many work in DMs too."],
-  ["Dashboard", "Settings, filters, rewards, the shop and cases, all from the browser."],
+  ["Moderation", "Ban, kick, mute and strike people, with cases and logs so you can look back at what happened. Strikes can lead to automatic punishments."],
+  ["Automod", "Filters bad words and phishing, and can limit spam, caps, invites and links. Most of it is off until you turn it on."],
+  ["Leveling", "Members get XP for chatting and coins when they level up. You can also give roles at certain levels."],
+  ["Economy and games", "There's a daily reward and a shop, and you can lose your coins again with blackjack, slots or duels."],
+  ["Utility", "Reminders, polls, translations and server or user info. A lot of these also work in DMs."],
+  ["Dashboard", "You can change the settings, filters, rewards and shop here, so you don't need a command for everything."],
 ];
 
 function Message({ avatar, children }: { avatar: string | null; children: ReactNode }) {
@@ -30,8 +30,8 @@ export function Home() {
       {failed && <p className="error" role="alert">Signing in didn't work. Try again.</p>}
       <section className="hero">
         <div>
-          <h1>One bot to run your whole server.</h1>
-          <p className="lead">Moderation, automod, leveling, an economy and games, with a dashboard to set it all up.</p>
+          <h1>A Discord bot for pretty much everything.</h1>
+          <p className="lead">DakarBot does moderation and automod, but also has leveling, an economy and some games. You can set it up from the dashboard.</p>
           <div className="actions">
             {bot.data?.invite_url && <a className="button primary" href={bot.data.invite_url}>Add to Discord</a>}
             <Link className="button" to="/dashboard">Open dashboard</Link>
@@ -51,14 +51,14 @@ export function Home() {
           </Message>
         </div>
       </section>
-      <h2>What it does</h2>
+      <h2>What you can do with it</h2>
       <section className="grid">
         {FEATURES.map(([title, text]) => (
           <div className="card" key={title}><h3>{title}</h3><p>{text}</p></div>
         ))}
       </section>
       <p className="center muted">
-        <Link to="/commands">See every command</Link>
+        <Link to="/commands">See all commands</Link>
         {bot.data && <> or ask in the <a href={bot.data.support_url}>support server</a></>}
       </p>
     </div>

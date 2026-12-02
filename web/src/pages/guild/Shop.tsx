@@ -14,7 +14,7 @@ export function Shop() {
   return (
     <div className="block">
       <h2>Shop</h2>
-      <p className="muted">Items give a role, or are collectibles if no role is picked. Removing one keeps it in inventories.</p>
+      <p className="muted">An item can give a role, otherwise it's just a collectible. If you remove an item, members who bought it will keep it.</p>
       <table>
         <thead><tr><th>Item</th><th>Price</th><th>Role</th><th /></tr></thead>
         <tbody>

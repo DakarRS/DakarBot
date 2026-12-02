@@ -96,7 +96,7 @@ function BlacklistTab() {
     <>
       <form className="block" onSubmit={submit}>
         <h2>Add to the blacklist</h2>
-        <p className="muted">Blacklisted users can't use commands or the dashboard. Blacklisted servers are left.</p>
+        <p className="muted">Blacklisted users can't use commands or the dashboard. If you blacklist a server, DakarBot leaves it.</p>
         <div className="row">
           <select aria-label="Kind" value={draft.kind} onChange={(e) => setDraft({ ...draft, kind: e.target.value })}>
             <option value="user">User</option>

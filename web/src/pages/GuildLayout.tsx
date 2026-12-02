@@ -33,7 +33,7 @@ export function GuildLayout() {
       </aside>
       <section className="panel">
         {guild.data.support && (
-          <p className="notice">Support access: you don't manage this server. Changes apply to it and are logged.</p>
+          <p className="notice">You don't manage this server, but can open it as bot owner. Anything you change here is logged.</p>
         )}
         <Outlet />
       </section>

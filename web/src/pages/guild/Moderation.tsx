@@ -25,7 +25,7 @@ function Ladder() {
     <div className="block">
       <h2>Punishment ladder</h2>
       <p className="muted">
-        What happens when a member reaches a number of strikes. Counts without a step use the one below.
+        What happens when a member reaches this many strikes. If a number isn't in the list, the closest one below it is used.
       </p>
       <table>
         <thead><tr><th>Strikes</th><th>Punishment</th><th>For</th><th /></tr></thead>
@@ -68,7 +68,7 @@ function ProtectedRoles() {
   return (
     <div className="block">
       <h2>Protected roles</h2>
-      <p className="muted">Members with these roles can't be moderated with DakarBot.</p>
+      <p className="muted">Members with one of these roles can't be moderated through DakarBot.</p>
       <div className="checklist">
         {guild.data.roles.map((r) => (
           <Toggle key={r.id} label={`@${r.name}`} checked={selected.has(r.id)} onChange={(on) => flip(r.id, on)} />
@@ -99,8 +99,8 @@ function MutedRole() {
     <div className="block">
       <h2>Muted role</h2>
       <p className="muted">
-        Used for mutes longer than Discord's 28-day timeout limit. Setting it denies the role sending messages in
-        every channel, which can take a moment.
+        Discord only allows timeouts up to 28 days, so longer mutes use this role instead. When you set it, the role
+        is blocked from sending messages in every channel, which can take a bit.
       </p>
       <Field label="Current">
         <RoleName roles={guild.data.roles} id={settings.data.muted_role_id} />

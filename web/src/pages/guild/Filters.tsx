@@ -22,8 +22,8 @@ export function Filters() {
   return (
     <>
       <FilterList kind="bad-words" title="Bad words"
-        intro="Messages that match are deleted, and the sender can be punished." />
-      <FilterList kind="auto-responses" title="Auto-responses" intro="Replies to messages that match a trigger." />
+        intro="Messages that match one of these get deleted. You can also choose a punishment for the sender." />
+      <FilterList kind="auto-responses" title="Auto-responses" intro="DakarBot replies when a message matches one of these." />
     </>
   );
 }
@@ -114,7 +114,7 @@ function FilterEditor({ draft: initial, channels, isBadWord, pending, onSave, on
         </div>
       )}
       <Field label={isBadWord ? "Reply in the channel" : "Reply"}
-        hint={isBadWord ? "\"disabled\" for none, \"default\" for the standard warning." : undefined}>
+        hint={isBadWord ? "Use \"disabled\" if you don't want a reply, or \"default\" for the normal warning." : undefined}>
         <textarea value={d.response} onChange={(e) => set("response", e.target.value)} />
       </Field>
       {isBadWord && (

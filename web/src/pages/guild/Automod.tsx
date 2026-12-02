@@ -27,17 +27,17 @@ export function Automod() {
         <p className="muted">Everything here is off until you turn it on. Leave a field empty to turn it off.</p>
         <Toggle label="Delete messages that are mostly capitals" checked={draft.caps_enabled}
           onChange={(v) => set("caps_enabled", v)} />
-        <Field label="Spam" hint="Messages a minute before a member is timed out.">
+        <Field label="Spam" hint="How many messages a member can send per minute before they get a timeout.">
           <NumberOrOff value={draft.anti_spam} onChange={(v) => set("anti_spam", v)} />
         </Field>
-        <Field label="Similar messages" hint="Repeated or near-identical messages before action.">
+        <Field label="Similar messages" hint="How often someone can send (almost) the same message before DakarBot steps in.">
           <NumberOrOff value={draft.similar_messages} onChange={(v) => set("similar_messages", v)} />
         </Field>
-        <Field label="Link cooldown" hint="Time between links per member, like 30s or 2m.">
+        <Field label="Link cooldown" hint="How long a member has to wait between links, like 30s or 2m.">
           <input value={draft.link_cooldown ?? ""} placeholder="Off"
             onChange={(e) => set("link_cooldown", e.target.value || null)} />
         </Field>
-        <Field label="Attachment cooldown" hint="Time between attachments per member.">
+        <Field label="Attachment cooldown" hint="Same thing, but for attachments.">
           <input value={draft.attachment_cooldown ?? ""} placeholder="Off"
             onChange={(e) => set("attachment_cooldown", e.target.value || null)} />
         </Field>
@@ -60,7 +60,7 @@ function InviteOverrides({ overrides, defaultAllowed }: { overrides: Record<stri
   return (
     <div className="block">
       <h2>Invite links per channel</h2>
-      <p className="muted">Channels that differ from the server-wide setting above.</p>
+      <p className="muted">For channels where this should be different from the rest of the server.</p>
       {Object.entries(overrides).map(([id, allowed]) => (
         <div className="row" key={id}>
           <span>#{channels.find((c) => c.id === id)?.name ?? "deleted channel"}</span>

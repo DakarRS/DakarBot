@@ -22,7 +22,7 @@ export function Dashboard() {
     return (
       <div className="page center">
         <h1>Dashboard</h1>
-        <p>Sign in with Discord to manage your servers.</p>
+        <p>Sign in with Discord to change the settings of your servers.</p>
         <a className="button primary" href={loginUrl}>Sign in with Discord</a>
       </div>
     );
@@ -41,7 +41,7 @@ export function Dashboard() {
       </div>
       {guilds.length === 0 && (
         <p className="muted">
-          No servers yet. You need Manage Server in a server that has DakarBot.
+          There's nothing here yet. You'll see servers that have DakarBot and where you have the Manage Server permission.
         </p>
       )}
       <div className="grid">

@@ -18,7 +18,7 @@ export function General() {
     <>
       <div className="block">
         <h2>Log channels</h2>
-        <Field label="Moderation log" hint="Cases, including bans and kicks done outside DakarBot.">
+        <Field label="Moderation log" hint="All cases, also bans and kicks that weren't done through DakarBot.">
           <ChannelSelect channels={channels} value={draft.log_channel_id} onChange={(v) => set("log_channel_id", v)} />
         </Field>
         <Field label="Message log" hint="Edited and deleted messages.">
