@@ -19,9 +19,8 @@ def _split_ids(raw: str | None) -> list[int]:
 TOKEN = os.environ.get("DAKARBOT_TOKEN")
 OWNER_IDS = _split_ids(os.environ.get("DAKARBOT_OWNER_IDS"))
 
-# When set, slash commands sync only to these guilds instead of globally — guild-scoped
-# commands propagate instantly, vs. up to an hour for global commands, so this is meant
-# for local/dev testing. Leave unset in production.
+# Dev only: registers commands in these servers, which updates instantly. Unset in
+# production, where commands are global.
 DEBUG_GUILD_IDS = _split_ids(os.environ.get("DAKARBOT_DEBUG_GUILD_IDS")) or None
 
 # /owner and /gifs register only in these servers, so other servers' admins don't see
@@ -44,14 +43,22 @@ COMMAND_LOG_CHANNEL_ID = _channel_or_error_channel("DAKARBOT_COMMAND_LOG_CHANNEL
 
 SUPPORT_URL = os.environ.get("DAKARBOT_SUPPORT_URL", "https://discord.gg/uVzKhQbcbM")
 
+# The dashboard API runs inside the bot when a port is set. CLIENT_ID and CLIENT_SECRET
+# come from the Discord application's OAuth2 page. API_URL is the public address
+# Discord redirects back to; SITE_URL is where the web app is served.
+DASHBOARD_PORT = int(os.environ["DAKARBOT_DASHBOARD_PORT"]) if os.environ.get("DAKARBOT_DASHBOARD_PORT") else None
+CLIENT_ID = os.environ.get("DAKARBOT_CLIENT_ID")
+CLIENT_SECRET = os.environ.get("DAKARBOT_CLIENT_SECRET")
+SITE_URL = os.environ.get("DAKARBOT_SITE_URL", "http://localhost:5173").rstrip("/")
+API_URL = os.environ.get("DAKARBOT_API_URL", SITE_URL).rstrip("/")
+
 DB_HOST = os.environ.get("DAKARBOT_DATABASE_HOST", "localhost")
 DB_PORT = int(os.environ.get("DAKARBOT_DATABASE_PORT", "5432"))
 DB_USER = os.environ.get("DAKARBOT_DATABASE_USER")
 DB_PASSWORD = os.environ.get("DAKARBOT_DATABASE_PASSWORD")
 DB_NAME = os.environ.get("DAKARBOT_DATABASE_DATABASE")
 
-# GCP-style credentials don't fit a flat KEY=VALUE env var, so they're passed
-# as a base64-encoded JSON blob (same approach modbot uses for the same reason).
+# GCP credentials are JSON, which doesn't fit a KEY=VALUE env var, so they're base64.
 _google_credentials_raw = os.environ.get("DAKARBOT_GOOGLE_CREDENTIALS")
 GOOGLE_CREDENTIALS = (
     json.loads(base64.b64decode(_google_credentials_raw)) if _google_credentials_raw else None

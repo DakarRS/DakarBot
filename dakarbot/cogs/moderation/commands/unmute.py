@@ -1,6 +1,5 @@
-"""Implementation for /unmute and its Unmute modal (only ever opened from the /user
-info panel's action row — modbot's UnmuteCommand doesn't support a Discord user
-context menu, only /user's button does)."""
+"""Implementation for /unmute and its Unmute modal, which only the /user panel's
+buttons open."""
 from typing import TYPE_CHECKING, Optional
 
 import discord

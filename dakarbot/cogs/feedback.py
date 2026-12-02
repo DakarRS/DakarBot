@@ -1,6 +1,5 @@
 """/suggest: bot-wide suggestions posted to one channel, with owner-only Approve/Deny
-buttons that ask for a reason, recolor the post and DM the submitter. Ports exorium's
-suggest and suggestion approve/deny.
+buttons that ask for a reason, recolor the post and DM the submitter.
 
 The buttons are matched by custom_id in on_interaction instead of a registered view,
 so they keep working on posts made before a restart."""

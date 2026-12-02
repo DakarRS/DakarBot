@@ -1,26 +1,11 @@
-"""Logging cog: join/leave logging, message edit/delete logging, and detecting
-manual moderator actions performed outside the bot via the audit log.
+"""Join/leave and message edit/delete logs, plus cases for moderation done outside
+the bot, found through the audit log.
 
-Ports modbot's LogJoinEventListener, GuildMemberRemoveEventListener,
-LogMessageUpdateEventListener, MessageDeleteEventListener,
-MessageDeleteBulkEventListener, and GuildAuditLogCreateEventListener.
+Channels: joins and leaves go to the join log, edits and deletes to the message log,
+and audit-log cases and prunes to the moderation log.
 
-Log channel routing (confirmed against modbot's GuildWrapper.js — three distinct
-settings, not one shared channel):
-- join_log_channel_id: member join AND leave (modbot has no separate leave-log
-  setting; both use the same channel)
-- message_log_channel_id: message edit, message delete (single + bulk)
-- log_channel_id: audit-log-detected moderations (ban/unban/kick/mute/unmute) and
-  member-prune notices — same channel every bot-issued moderation logs to, via
-  ModeratedMember._log_case
-
-Deliberate deviation from modbot: a manual unban done directly in Discord (not
-through the bot) fires both a gateway member_unban event and an audit-log `unban`
-entry in modbot, producing two separate log messages for the same action. Here,
-the gateway-based listener (on_member_unban, in the moderation cog) stays a silent
-DB-sync safety net only — it never posts to the log channel. This cog's audit-log
-handler is the sole source of the attributed case log, so a manual unban is
-logged exactly once instead of twice.
+A manual unban only gets its case from the audit log here. The moderation cog's
+on_member_unban just syncs the database, so it isn't logged twice.
 """
 
 import logging
@@ -33,17 +18,12 @@ from discord.ext import commands
 
 from ..bot import DakarBot, DakarCog
 from ..ui import LayoutView
-from ..moderation.models import ModeratedMember, ModerationAction, ModerationTarget
+from ..moderation.member import ModeratedMember
+from ..moderation.models import ModerationAction, ModerationTarget
 
 logger = logging.getLogger("dakarbot.logging")
 
-# Whitespace runs, word runs, and individual punctuation characters each become their
-# own token. Splitting only on whitespace (the original approach) made "dude" and
-# "dude," count as two entirely different tokens whenever a word picked up trailing
-# punctuation, so SequenceMatcher would see no match at all and mark the *whole* word
-# plus everything after it as replaced — observed live: appending ", log my deletions
-# already" after "dude" showed "dude" itself as struck-through-and-re-added instead of
-# staying plain, since "dude" was never edited at all.
+# Punctuation is its own token, so "dude" and "dude," still match in a diff.
 _TOKEN_RE = re.compile(r"\s+|\w+|[^\s\w]")
 _DIFF_LIMIT = 4096
 _BULK_DELETE_DESCRIPTION_LIMIT = 4000
@@ -67,10 +47,8 @@ def _opens_style_marker(part: str) -> bool:
 
 
 def word_diff(old: str, new: str, limit: int = _DIFF_LIMIT) -> str:
-    """Word-level diff: added text underlined, removed text struck through,
-    unchanged text plain — mirrors modbot's use of the JS `diff` package's
-    diffWords(), truncated at a part boundary rather than mid-string so markdown
-    markers never get cut in half."""
+    """Word-level diff: added text underlined, removed struck through. Truncates
+    between parts so markdown markers are never cut in half."""
     old_tokens = _tokenize(old)
     new_tokens = _tokenize(new)
     matcher = SequenceMatcher(a=old_tokens, b=new_tokens, autojunk=False)
@@ -89,13 +67,8 @@ def word_diff(old: str, new: str, limit: int = _DIFF_LIMIT) -> str:
             if added.strip():
                 parts.append(f"__{added}__")
 
-    # Discord's markdown parser can fail to close a ~~...~~ or __...__ span when its
-    # closing marker directly touches another span's opening marker with no
-    # whitespace between them (observed live: "~~see~~__seeeee__" rendered the
-    # strikethrough as literal tildes while the adjacent underline still worked).
-    # A replace opcode is exactly where this happens — the removed and added text
-    # sit at the same position with no original whitespace between them — so force
-    # a single space at any such boundary.
+    # Discord fails to render ~~a~~__b__ when the markers touch, so a replace gets
+    # a space between the removed and added text.
     spaced_parts = []
     for part in parts:
         if spaced_parts and _closes_style_marker(spaced_parts[-1]) and _opens_style_marker(part):
@@ -171,10 +144,7 @@ class LoggingCog(DakarCog, name="Logging"):
 
     @commands.Cog.listener()
     async def on_message_edit(self, before: discord.Message, after: discord.Message) -> None:
-        # pycord only dispatches this event at all when the pre-edit message was
-        # cached (has real content) — an uncached/partial edit never reaches here,
-        # which is the same "skip if oldMessage.content is falsy" guard modbot has,
-        # just enforced one layer up by the library instead of in this listener.
+        # pycord only fires this when the old message was cached.
         if before.guild is None or before.author.bot or before.content == after.content:
             return
         channel_id = await self.guild_settings.get_message_log_channel_id(before.guild.id)
@@ -226,12 +196,8 @@ class LoggingCog(DakarCog, name="Logging"):
 
     @commands.Cog.listener()
     async def on_automod_delete(self, message: discord.Message, reason: str) -> None:
-        """Fired by DakarBot.delete_message(message, reason=...) — the filtering
-        cog's checks all delete through that helper with a reason, so a message
-        removed by automod still gets a log entry (attributed to that reason)
-        instead of on_message_delete's skip-if-bot-deleted guard silently dropping
-        it. Matches modbot's Bot.delete(message, reason) also calling
-        logMessageDeletion, rather than a bot-initiated delete being unlogged."""
+        """Logs messages automod deleted, with the reason. on_message_delete skips
+        anything the bot deleted itself."""
         if message.guild is None:
             return
         channel_id = await self.guild_settings.get_message_log_channel_id(message.guild.id)
@@ -271,8 +237,7 @@ class LoggingCog(DakarCog, name="Logging"):
 
     @commands.Cog.listener()
     async def on_bulk_message_delete(self, messages: list[discord.Message]) -> None:
-        # Unlike single-delete, modbot never skips bot-initiated bulk deletes here —
-        # ported as-is, so e.g. /strike-purge's own bulk delete still gets logged.
+        # Bot-initiated bulk deletes (e.g. /strike-purge) are logged too.
         if not messages or messages[0].guild is None:
             return
         guild = messages[0].guild
@@ -315,11 +280,8 @@ class LoggingCog(DakarCog, name="Logging"):
 
     @commands.Cog.listener()
     async def on_audit_log_entry(self, entry: discord.AuditLogEntry) -> None:
-        # pycord only dispatches this when the executor is in the bot's user cache
-        # (a real library constraint, not something this port can work around) —
-        # with the members intent already enabled, that's true for any executor who
-        # is currently a guild member, which covers the overwhelming majority of
-        # real moderator actions.
+        # pycord only fires this when the executor is cached, which the members
+        # intent covers for anyone still in the server.
         if entry.user is None or entry.user.bot:
             return
 
@@ -359,10 +321,8 @@ class LoggingCog(DakarCog, name="Logging"):
         if muted_role_id is None:
             return
 
-        # For member_role_update, pycord's audit-log diff repurposes before/after:
-        # after.roles = roles added, before.roles = roles removed (confirmed against
-        # pycord's own AuditLogChanges._handle_role implementation) — not the full
-        # role set before/after the change.
+        # In pycord's role-update diff, after.roles are the roles added and
+        # before.roles the ones removed, not the full sets.
         added_ids = {r.id for r in (getattr(entry.after, "roles", None) or [])}
         removed_ids = {r.id for r in (getattr(entry.before, "roles", None) or [])}
 

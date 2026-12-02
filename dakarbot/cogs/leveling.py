@@ -13,7 +13,8 @@ from ..economy.leaderboard import levels as level_ranking
 from ..leveling.curve import progress, progress_bar, roll_xp
 from ..leveling.levels import MAX_REWARD_LEVEL, XP_PER_COIN, Award, LevelError, Levels
 from ..ui import ConfirmView
-from ._economy import log_change, panel, role_problem
+from ..permissions import role_problem
+from ._economy import log_change, panel
 
 logger = logging.getLogger("dakarbot.leveling")
 
@@ -73,7 +74,6 @@ class LevelingCog(DakarCog, name="Leveling"):
             logger.info("Couldn't announce a level-up in channel %s", channel.id)
 
     @discord.slash_command(name="rank", description="Show your level, or someone else's.")
-    @commands.guild_only()
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def rank(
         self,
@@ -94,7 +94,6 @@ class LevelingCog(DakarCog, name="Leveling"):
         await ctx.respond(view=panel("\n".join(lines), discord.Color.purple()))
 
     @discord.slash_command(name="cash-in", description="Trade XP for currency. This lowers your level.")
-    @commands.guild_only()
     @commands.cooldown(1, 10, commands.BucketType.member)
     async def cash_in(
         self,
@@ -138,7 +137,7 @@ class LevelingCog(DakarCog, name="Leveling"):
         view.message = await ctx.interaction.original_response()
 
     levels_admin = discord.SlashCommandGroup(
-        "levels-admin", "Manage leveling in this server.", default_member_permissions=MANAGE_GUILD, guild_only=True
+        "levels-admin", "Manage leveling in this server.", default_member_permissions=MANAGE_GUILD
     )
 
     @levels_admin.command(name="announce", description="Choose where level-ups are announced.")

@@ -1,13 +1,8 @@
-"""Admin cog: /export and /import for migrating a guild's data between DakarBot,
-ModBot, and Vortex instances. Ports modbot's src/commands/bot/{Export,Import}
-Command.js — InfoCommand/HelpCenterCommand/PlaylistCommand are explicitly out of
-scope for this port (not useful here).
+"""/export and /import: move a server's data between DakarBot, ModBot and Vortex.
+The format logic is in data_transfer.py.
 
-See dakarbot/data_transfer.py for the actual export/import logic and its format
-notes (why /export emits modbot's own JSON format rather than a separate one).
-
-Deliberately NOT using `from __future__ import annotations`: see moderation/base.py's
-module docstring for why (pycord reads discord.Option(...) off raw annotations).
+No `from __future__ import annotations`: pycord reads discord.Option(...) off the raw
+annotations.
 """
 import gzip
 import io

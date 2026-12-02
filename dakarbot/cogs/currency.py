@@ -1,6 +1,5 @@
-"""Per-server currency, ported from exorium: /balance, /balance-reset, /work, /daily,
-/pay and the admin /currency group (which also holds the /rob toggle). Discord won't
-let /balance be both a command and a group, which is why reset is /balance-reset."""
+"""Per-server currency: /balance (with a reset button on your own), /work, /daily, /pay
+and the admin /currency-admin group, which also holds the /rob toggle."""
 import random
 from typing import Optional
 
@@ -18,11 +17,29 @@ from ..economy.balances import (
     validate_payment,
 )
 from ..economy.daily import DAILY_MAX_STREAK, AlreadyClaimed, Daily, daily_reward, next_claim_at, utc_today
-from ..ui import ConfirmView
+from ..ui import ConfirmView, LayoutView
 from ._economy import log_change, panel
 
 MANAGE_GUILD = discord.Permissions(manage_guild=True)
 _rng = random.SystemRandom()
+
+
+class _OwnBalanceView(LayoutView):
+    """Your own balance, with a Reset button that's removed once it expires."""
+
+    def __init__(self, container: discord.ui.Container, on_reset):
+        self.message: Optional[discord.InteractionMessage] = None
+        self._container = container
+        button = discord.ui.Button(label="Reset", style=discord.ButtonStyle.secondary)
+        button.callback = on_reset
+        super().__init__(container, discord.ui.ActionRow(button), timeout=120)
+
+    async def on_timeout(self) -> None:
+        if self.message is not None:
+            try:
+                await self.message.edit(view=LayoutView(self._container))
+            except discord.HTTPException:
+                pass
 
 
 class CurrencyCog(DakarCog, name="Currency"):
@@ -38,7 +55,6 @@ class CurrencyCog(DakarCog, name="Currency"):
         await log_change(self.guild_settings, guild, title, actor, target, change, new_balance)
 
     @discord.slash_command(name="balance", description="Show your balance, or someone else's.")
-    @commands.guild_only()
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def balance(
         self,
@@ -49,18 +65,26 @@ class CurrencyCog(DakarCog, name="Currency"):
         amount = await self.balances.get(ctx.guild.id, member.id)
         name = await self._name(ctx.guild.id)
         heading = "Your balance" if member == ctx.author else f"{member.display_name}'s balance"
-        text = f"## {discord.utils.escape_markdown(heading)}\n**{amount:,}** {name}"
-        await ctx.respond(view=panel(text, discord.Color.green()))
+        container = discord.ui.Container(
+            discord.ui.TextDisplay(f"## {discord.utils.escape_markdown(heading)}\n**{amount:,}** {name}"),
+            color=discord.Color.green(),
+        )
+        if member != ctx.author or not amount:
+            await ctx.respond(view=LayoutView(container))
+            return
+        view = _OwnBalanceView(container, lambda interaction: self._confirm_reset(interaction, ctx.guild, ctx.author))
+        await ctx.respond(view=view)
+        view.message = await ctx.interaction.original_response()
 
-    @discord.slash_command(name="balance-reset", description="Reset your balance in this server to 0.")
-    @commands.guild_only()
-    @commands.cooldown(1, 30, commands.BucketType.member)
-    async def balance_reset(self, ctx: discord.ApplicationContext) -> None:
-        guild, author = ctx.guild, ctx.author
+    async def _confirm_reset(self, interaction: discord.Interaction, guild: discord.Guild,
+                             author: discord.Member) -> None:
+        if interaction.user.id != author.id:
+            await interaction.response.send_message("That's not your balance.", ephemeral=True)
+            return
 
         async def reset() -> None:
             await self.balances.reset(guild.id, author.id)
-            await ctx.followup.send("Your balance in this server has been reset to 0.", ephemeral=True)
+            await interaction.followup.send("Your balance in this server has been reset to 0.", ephemeral=True)
             await self.log_change(guild, "Balance reset", author, author, None, 0)
 
         container = discord.ui.Container(
@@ -69,11 +93,10 @@ class CurrencyCog(DakarCog, name="Currency"):
             color=discord.Color.red(),
         )
         view = ConfirmView(container, reset, danger=True, user_id=author.id)
-        await ctx.respond(view=view, ephemeral=True)
-        view.message = await ctx.interaction.original_response()
+        await interaction.response.send_message(view=view, ephemeral=True)
+        view.message = await interaction.original_response()
 
     @discord.slash_command(name="work", description="Work for some money.")
-    @commands.guild_only()
     @commands.cooldown(1, WORK_COOLDOWN_SECONDS, commands.BucketType.member)
     async def work(self, ctx: discord.ApplicationContext) -> None:
         outcome = roll_work(_rng)
@@ -94,7 +117,6 @@ class CurrencyCog(DakarCog, name="Currency"):
             await self.log_change(ctx.guild, "Work", self.bot.user, ctx.author, change, new_balance)
 
     @discord.slash_command(name="daily", description="Claim your daily reward. Come back every day for a streak.")
-    @commands.guild_only()
     @commands.cooldown(1, 3, commands.BucketType.member)
     async def daily(self, ctx: discord.ApplicationContext) -> None:
         today = utc_today()
@@ -116,7 +138,6 @@ class CurrencyCog(DakarCog, name="Currency"):
             await self.log_change(ctx.guild, "Daily", self.bot.user, ctx.author, claim.reward, claim.balance)
 
     @discord.slash_command(name="pay", description="Pay another member from your balance.")
-    @commands.guild_only()
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def pay(
         self,
@@ -136,7 +157,7 @@ class CurrencyCog(DakarCog, name="Currency"):
         await self.log_change(ctx.guild, "Payment", ctx.author, member, amount, payee_balance)
 
     currency = discord.SlashCommandGroup(
-        "currency", "Manage this server's currency.", default_member_permissions=MANAGE_GUILD, guild_only=True
+        "currency-admin", "Manage this server's currency.", default_member_permissions=MANAGE_GUILD
     )
 
     @currency.command(name="set", description="Set a member's balance.")

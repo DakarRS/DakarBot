@@ -1,5 +1,5 @@
-"""GIFs the action table starts with on first run: the exorium links that still loaded
-when ported. Changes after that go through /gifs, not this file."""
+"""GIFs the action table starts with on first run. Changes after that go through
+/gifs, not this file."""
 
 SEED_GIFS: dict[str, list[str]] = {'hug': ['https://media.tenor.com/images/faf29ddc23059c5740751a3fecc2f303/tenor.gif',
          'https://media.tenor.com/images/f20151a1f7e003426ca7f406b6f76c82/tenor.gif',

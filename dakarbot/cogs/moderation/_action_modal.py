@@ -1,8 +1,5 @@
-"""Shared base for the ban/kick/mute/strike context-menu modals — just the
-reason/comment fields and ctx-building boilerplate every one of them needs (mirrors
-modbot's own shared ReasonInput/CommentInput modal-field components). Each concrete
-modal (BanModal, KickModal, ...) lives in its own command file alongside the rest of
-that command's logic, not here.
+"""Shared base for the moderation modals: the reason/comment fields and building a
+context from the modal submit. Each concrete modal lives in its command's own file.
 """
 from typing import TYPE_CHECKING, Optional, Union
 

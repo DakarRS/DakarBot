@@ -1,5 +1,5 @@
-"""/owner: bot-owner tools ported from exorium's admin cog (info, blacklist, leave,
-shutdown as restart, and a read-only take on sql). The whole cog is owner-only."""
+"""/owner: bot-owner tools (info, blacklist, leave, restart and read-only SQL).
+The whole cog is owner-only."""
 import asyncpg
 import discord
 

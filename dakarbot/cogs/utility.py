@@ -1,6 +1,4 @@
-"""/emoji, /poll and /announce, ported from exorium's help cog. /poll uses Discord's
-native polls instead of reaction voting, and /announce replaces both exorium's
-announce and say commands."""
+"""/emoji, /poll and /announce. /poll uses Discord's native polls."""
 import discord
 from discord.ext import commands
 
@@ -133,7 +131,6 @@ class UtilityCog(DakarCog, name="Utility"):
         name="announce", description="Post an announcement in a channel.",
         default_member_permissions=MANAGE_MESSAGES,
     )
-    @commands.guild_only()
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def announce(
         self,

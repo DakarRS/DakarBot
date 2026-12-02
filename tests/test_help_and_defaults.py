@@ -4,7 +4,7 @@ import discord
 
 from dakarbot.guild_settings import DISABLED, GuildSettings
 from dakarbot.help import HelpCommand, Viewer, build_sections, shows_setup_tips, usable
-from dakarbot.moderation.models import ModeratedMember
+from dakarbot.moderation.member import ModeratedMember
 
 GUILD = discord.InteractionContextType.guild
 BOT_DM = discord.InteractionContextType.bot_dm

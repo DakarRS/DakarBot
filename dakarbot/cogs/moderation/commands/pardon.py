@@ -1,6 +1,5 @@
-"""Implementation for /pardon and its Pardon modal (only ever opened from the /user
-info panel's action row — modbot's PardonCommand doesn't support a Discord user
-context menu, only /user's button does)."""
+"""Implementation for /pardon and its Pardon modal, which only the /user panel's
+buttons open."""
 from typing import TYPE_CHECKING, Optional
 
 import discord

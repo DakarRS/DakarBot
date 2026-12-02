@@ -1,13 +1,5 @@
-"""Per-guild settings: a single cached JSON blob per guild, mirroring modbot's
-Settings/GuildSettings pattern (src/settings/GuildSettings.js).
-
-This only exposes the typed accessors other cogs need programmatically. The /settings
-cog is the command surface for editing these values, built on top of this same store.
-
-The only channel-scoped setting anywhere in modbot's /settings tree is the per-channel
-invites allow/forbid override — everything else is guild-wide. That didn't justify a
-whole separate ChannelSettings table/class (modbot has one; we don't), so it's stored
-as a nested channel_id -> bool map inside this same guild blob instead.
+"""Per-guild settings: one cached JSON blob per guild, with typed accessors. Per-channel
+invite overrides are a channel_id -> bool map inside the same blob.
 """
 from __future__ import annotations
 
@@ -20,7 +12,6 @@ from .economy.balances import DEFAULT_CURRENCY_NAME
 from .db import Database
 from .moderation.models import DEFAULT_LADDER, Punishment, PunishmentAction
 
-# Matches modbot's 10-minute in-memory settings cache eviction.
 CACHE_TTL = 10 * 60
 
 # Automod is opt-in: a server that just added the bot shouldn't see members'

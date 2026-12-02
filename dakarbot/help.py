@@ -15,7 +15,7 @@ SECTIONS = {
     "Social": "Fun", "Fun": "Fun", "Translate": "Fun",
     "Utility": "Utility", "Reminders": "Utility", "About": "Utility",
     "Feedback": "Utility", "UserInfo": "Utility", "Guild": "Utility",
-    "Moderation": "Moderation", "Filtering": "Moderation",
+    "Moderation": "Moderation", "Lock": "Moderation", "BadWords": "Moderation", "AutoResponses": "Moderation",
     "Settings": "Server setup", "Admin": "Server setup",
 }
 SECTION_ORDER = ["Economy", "Games", "Fun", "Utility", "Moderation", "Server setup", "Other"]

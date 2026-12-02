@@ -1,18 +1,9 @@
-"""Avatar + user-info utility cog. Ports modbot's src/commands/user/{Avatar,
-UserInfo}Command.js.
+"""/avatar and /user. The /user panel's buttons open the same modals as the
+moderation commands. default_member_permissions only gates slash commands, not
+buttons, so each button checks the matching permission itself.
 
-The /user info panel's action row wires every button straight into the SAME modal
-classes the moderation cog's own commands/context-menus use (BanModal, KickModal,
-MuteModal, StrikeModal, and the Unban/Unmute/Pardon modals added alongside them in
-this same pass) — matching modbot exactly: UserInfoCommand's buttons open the exact
-same modals as BanCommand.executeButton etc. Since Discord's default_member_permissions
-only gates *slash-command* invocations (not button clicks on a view this bot sends
-manually), every action button re-checks the equivalent permission itself before
-opening its modal — mirroring the gate each of those commands would enforce if
-invoked directly.
-
-Deliberately NOT using `from __future__ import annotations`: see moderation/base.py's
-module docstring for why (pycord reads discord.Option(...) off raw annotations).
+No `from __future__ import annotations`: pycord reads discord.Option(...) off the raw
+annotations.
 """
 from typing import Optional, Union
 

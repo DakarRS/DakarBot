@@ -9,6 +9,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## Unreleased
 
 ### Added
+- Web dashboard: sign in with Discord to manage any server where you have Manage
+  Server. It covers log channels, economy, automod, the punishment ladder, protected
+  and muted roles, bad words, auto-responses, level rewards, the shop, and browsing,
+  editing and deleting cases. Changes apply right away.
+- Website: a landing page, a searchable command list built from the bot's own
+  commands, a privacy policy and terms of service.
 - Translate: right-click any message and pick Apps > Translate to see it in your own
   Discord language, privately. `/translate` translates typed text into a language you
   choose (your own by default). Both work as user apps, so they also work in DMs and
@@ -17,6 +23,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   managers also get a short setup guide.
 
 ### Changed
+- `/currency` is now `/currency-admin`, matching `/shop-admin` and `/levels-admin`.
+- `/balance-reset` is gone. Your own `/balance` has a Reset button instead, with the
+  same confirmation.
+- Durations in `/settings punishments set` and the link and attachment cooldowns must
+  parse. A typo used to make a ban permanent or turn the cooldown off.
 - Automod is off until a server turns it on. Link and attachment cooldowns, spam and
   similar-message detection no longer delete messages and time members out in a server
   that hasn't configured them. Turn them on with `/settings`.
@@ -28,6 +39,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   longer reported to the error channel.
 
 ### Fixed
+- The "recently moderated by someone else" warning before a ban, kick, mute or strike
+  never worked: its database query was broken.
+- Importing ModBot data could add a strike step to the punishment ladder, which would
+  keep adding strikes.
+- Editing only the type of a regex bad word or auto-response failed with "Invalid
+  regex".
 - A filter set to mute permanently, in a server without a muted role, no longer DMs
   the member that they were muted when they weren't.
 

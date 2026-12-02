@@ -1,6 +1,5 @@
-"""PokeAPI lookups for /pokemon. exorium also called some-random-api for the
-description, evolution line and egg groups; that API is gone, and PokeAPI's species
-and evolution-chain endpoints cover the same fields."""
+"""PokeAPI lookups for /pokemon, including the species and evolution-chain
+endpoints for the description, evolution line and egg groups."""
 from __future__ import annotations
 
 import re

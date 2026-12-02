@@ -1,0 +1,194 @@
+import time
+from types import SimpleNamespace
+from unittest.mock import MagicMock
+
+import discord
+import httpx
+import pytest
+
+from dakarbot.api import auth, create_app
+from dakarbot.api.public import build_command_list
+from dakarbot.guild_settings import GuildSettings
+from dakarbot.moderation import models
+from dakarbot.moderation.models import Moderation, ModerationAction
+
+MANAGER, MEMBER = 111, 222
+GUILD_ID, CHANNEL_ID, ROLE_ID, ADMIN_ROLE_ID = 1000, 2000, 3000, 3001
+
+
+def _member(user_id: int, manage: bool) -> MagicMock:
+    member = MagicMock(id=user_id)
+    member.guild_permissions = discord.Permissions(manage_guild=manage)
+    return member
+
+
+def _guild() -> MagicMock:
+    guild = MagicMock(id=GUILD_ID, icon=None)
+    guild.name = "Test"
+    me = MagicMock()
+    channel = MagicMock(spec=discord.TextChannel, id=CHANNEL_ID, position=0, guild=guild)
+    channel.name = "general"
+    channel.permissions_for.return_value = discord.Permissions(view_channel=True, send_messages=True)
+    top = MagicMock(position=10)
+    role = MagicMock(spec=discord.Role, id=ROLE_ID, managed=False, guild=guild, permissions=discord.Permissions.none())
+    role.is_default.return_value = False
+    role.__ge__ = lambda self, other: False
+    admin = MagicMock(spec=discord.Role, id=ADMIN_ROLE_ID, managed=False, guild=guild,
+                      permissions=discord.Permissions(administrator=True))
+    admin.is_default.return_value = False
+    me.top_role = top
+    guild.me = me
+    guild.owner = None
+    members = {MANAGER: _member(MANAGER, True), MEMBER: _member(MEMBER, False)}
+    guild.get_member = members.get
+    guild.get_channel = {CHANNEL_ID: channel}.get
+    guild.get_role = {ROLE_ID: role, ADMIN_ROLE_ID: admin}.get
+    guild.text_channels = [channel]
+    return guild
+
+
+@pytest.fixture
+def bot(db):
+    guild = _guild()
+    return SimpleNamespace(
+        db=db, guild_settings=GuildSettings(db), guilds=[guild], get_guild={GUILD_ID: guild}.get,
+        get_user=lambda _: None, application_id=None, user=None, http_session=None,
+    )
+
+
+async def _client(bot, user_id=None) -> httpx.AsyncClient:
+    client = httpx.AsyncClient(transport=httpx.ASGITransport(app=create_app(bot)), base_url="http://test")
+    if user_id is not None:
+        token = await auth.Sessions(bot.db).create(auth.User(user_id, "someone", None))
+        client.cookies.set(auth.SESSION_COOKIE, token)
+    return client
+
+
+async def test_login_creates_a_session_and_logout_ends_it(bot, monkeypatch):
+    async def fake_fetch(session, code):
+        assert code == "the-code"
+        return auth.User(MANAGER, "manager", None)
+
+    monkeypatch.setattr(auth, "fetch_discord_user", fake_fetch)
+    async with await _client(bot) as client:
+        assert (await client.get("/api/me")).status_code == 401
+        client.cookies.set(auth.STATE_COOKIE, "abc")
+        bad = await client.get("/api/auth/callback", params={"code": "the-code", "state": "xyz"})
+        assert bad.headers["location"].endswith("login=failed")
+
+        ok = await client.get("/api/auth/callback", params={"code": "the-code", "state": "abc"})
+        assert ok.headers["location"].endswith("/dashboard")
+        me = (await client.get("/api/me")).json()
+        assert me["user"]["id"] == str(MANAGER)
+        assert [g["id"] for g in me["guilds"]] == [str(GUILD_ID)]
+
+        await client.post("/api/auth/logout")
+        assert (await client.get("/api/me")).status_code == 401
+
+
+async def test_expired_sessions_are_rejected(bot):
+    token = await auth.Sessions(bot.db).create(auth.User(MANAGER, "manager", None))
+    await bot.db.execute("UPDATE dashboard_sessions SET expires_at = $1", int(time.time()) - 1)
+    assert await auth.Sessions(bot.db).get(token) is None
+
+
+async def test_members_without_manage_server_cant_see_the_server(bot):
+    async with await _client(bot, MEMBER) as client:
+        assert (await client.get("/api/me")).json()["guilds"] == []
+        assert (await client.get(f"/api/guilds/{GUILD_ID}/settings")).status_code == 404
+
+
+async def test_a_bad_field_saves_nothing(bot):
+    async with await _client(bot, MANAGER) as client:
+        url = f"/api/guilds/{GUILD_ID}/settings"
+        response = await client.patch(url, json={"caps_enabled": True, "link_cooldown": "10x"})
+        assert response.status_code == 400
+        assert (await client.get(url)).json()["caps_enabled"] is False
+
+        saved = (await client.patch(url, json={
+            "caps_enabled": True, "link_cooldown": "30s", "anti_spam": 5, "log_channel_id": str(CHANNEL_ID),
+            "level_up_target": "off", "invite_overrides": {str(CHANNEL_ID): False},
+        })).json()
+        assert saved["caps_enabled"] is True
+        assert saved["link_cooldown"] == "30 seconds"
+        assert saved["anti_spam"] == 5
+        assert saved["log_channel_id"] == str(CHANNEL_ID)
+        assert saved["level_up_target"] == "off"
+        assert saved["invite_overrides"] == {str(CHANNEL_ID): False}
+
+        cleared = (await client.patch(url, json={"anti_spam": None, "link_cooldown": None})).json()
+        assert cleared["anti_spam"] is None and cleared["link_cooldown"] is None
+
+
+async def test_unknown_channels_are_rejected(bot):
+    async with await _client(bot, MANAGER) as client:
+        response = await client.patch(f"/api/guilds/{GUILD_ID}/settings", json={"log_channel_id": "999"})
+        assert response.status_code == 400
+
+
+async def test_bad_word_validation_and_round_trip(bot):
+    async with await _client(bot, MANAGER) as client:
+        url = f"/api/guilds/{GUILD_ID}/bad-words"
+        base = {"trigger_type": "regex", "trigger": "/fo+/i", "is_global": True}
+        assert (await client.post(url, json={**base, "trigger": "fo+"})).status_code == 400
+        assert (await client.post(url, json={**base, "is_global": False})).status_code == 400
+        assert (await client.post(url, json={**base, "punishment": "ban", "duration": "1x"})).status_code == 400
+
+        created = (await client.post(url, json={**base, "punishment": "mute", "duration": "1h"})).json()
+        assert (created["trigger"], created["duration"]) == ("/fo+/i", "1 hour")
+
+        scoped = {**base, "is_global": False, "channel_ids": [str(CHANNEL_ID)]}
+        updated = (await client.put(f"{url}/{created['id']}", json=scoped)).json()
+        assert updated["channel_ids"] == [str(CHANNEL_ID)] and updated["punishment"] == "none"
+        assert (await client.delete(f"{url}/{created['id']}")).status_code == 204
+        assert (await client.get(url)).json() == []
+
+
+async def test_case_edits_follow_the_command_rules(bot):
+    now = int(time.time())
+    active = await models.create(bot.db, Moderation(
+        id=None, guild_id=GUILD_ID, user_id=MEMBER, action=ModerationAction.MUTE, created=now, expire_time=now + 60,
+    ))
+    other_guild = await models.create(bot.db, Moderation(
+        id=None, guild_id=GUILD_ID + 1, user_id=MEMBER, action=ModerationAction.BAN, created=now,
+    ))
+    async with await _client(bot, MANAGER) as client:
+        url = f"/api/guilds/{GUILD_ID}/cases"
+        listed = (await client.get(url, params={"user_id": str(MEMBER)})).json()
+        assert listed["total"] == 1 and listed["cases"][0]["id"] == active.id
+
+        assert (await client.patch(f"{url}/{other_guild.id}", json={"reason": "x"})).status_code == 404
+        assert (await client.patch(f"{url}/{active.id}", json={"count": 2})).status_code == 400
+
+        unchanged = (await client.patch(f"{url}/{active.id}", json={"reason": "spam"})).json()
+        assert unchanged["reason"] == "spam" and unchanged["expire_time"] == now + 60
+        permanent = (await client.patch(f"{url}/{active.id}", json={"duration": None})).json()
+        assert permanent["expire_time"] is None
+
+        assert (await client.delete(f"{url}/{active.id}")).status_code == 204
+        assert (await client.get(url)).json()["total"] == 0
+
+
+async def test_roles_with_admin_permissions_cant_be_rewards_or_sold(bot):
+    async with await _client(bot, MANAGER) as client:
+        base = f"/api/guilds/{GUILD_ID}"
+        assert (await client.put(f"{base}/level-rewards/5", json={"role_id": str(ADMIN_ROLE_ID)})).status_code == 400
+        rewards = (await client.put(f"{base}/level-rewards/5", json={"role_id": str(ROLE_ID)})).json()
+        assert rewards == [{"level": 5, "role_id": str(ROLE_ID)}]
+
+        item = {"name": "VIP", "price": 100, "role_id": str(ADMIN_ROLE_ID)}
+        assert (await client.post(f"{base}/shop", json=item)).status_code == 400
+        created = (await client.post(f"{base}/shop", json={**item, "role_id": None})).json()
+        assert (await client.delete(f"{base}/shop/{created['id']}")).status_code == 204
+        assert (await client.get(f"{base}/shop")).json() == []
+
+
+def test_command_list_hides_owner_commands():
+    from dakarbot.bot import DakarBot
+
+    sections = build_command_list(DakarBot().pending_application_commands)
+    commands = {c["name"]: c for s in sections for c in s["commands"]}
+    assert "/owner" not in commands and "/gifs" not in commands
+    assert commands["/ban"]["permissions"] == ["Ban Members"]
+    assert "/settings overview" in [s["name"] for s in commands["/settings"]["subcommands"]]
+    assert commands["/about"]["user_app"] is True

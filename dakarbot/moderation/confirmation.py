@@ -1,15 +1,5 @@
-"""Duplicate-moderation confirmation prompt, mirroring modbot's
-UserCommand.preventDuplicateModeration / ConfirmationEmbed / Confirmation.js.
-
-Simplified vs. modbot: the confirm/cancel callback is bound directly to a pycord View
-tied to the interaction message, rather than round-tripped through a DB-persisted JSON
-blob keyed by a generic customId string. modbot needs that indirection because a
-confirmation can be actioned from a different sharded Node process than the one that
-created it; pycord runs single-process (per the AutoShardedBot decision), so a bound
-closure is simpler and more idiomatic here. The confirmations table/CRUD in models.py
-still exists for the intervals cog's cleanup sweep and observability, but nothing here
-depends on replaying it after a restart — a restart within the confirmation's lifetime
-just loses that one pending prompt, same as any other in-flight interaction would.
+"""The "someone else just moderated this user" confirmation prompt. The callback is
+bound to the view, so a pending prompt doesn't survive a restart.
 """
 from __future__ import annotations
 
@@ -27,9 +17,9 @@ from .models import (
     Moderation,
     ModerationTarget,
     delete_confirmation,
-    describe_case_line,
     get_recent_by_others,
 )
+from .display import describe_case_line
 
 RECENT_MODERATIONS_SHOWN = 3
 

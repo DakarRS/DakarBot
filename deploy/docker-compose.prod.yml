@@ -10,9 +10,27 @@ services:
       DAKARBOT_DATABASE_PORT: "5432"
       DAKARBOT_DATABASE_USER: dakarbot
       DAKARBOT_DATABASE_DATABASE: dakarbot
+      DAKARBOT_DASHBOARD_PORT: "8000"
+      DAKARBOT_SITE_URL: https://${DAKARBOT_SITE_HOST:?set DAKARBOT_SITE_HOST}
     depends_on:
       postgres:
         condition: service_healthy
+
+  # The website, with HTTPS, and /api passed to the bot. The bot's port isn't published.
+  web:
+    image: ghcr.io/dakarrs/dakarbot-web:${IMAGE_TAG:?set IMAGE_TAG}
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DAKARBOT_SITE_HOST: ${DAKARBOT_SITE_HOST:?set DAKARBOT_SITE_HOST}
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - bot
 
   # Not published to the host: only the bot talks to it.
   postgres:
@@ -32,3 +50,5 @@ services:
 
 volumes:
   postgres-data:
+  caddy-data:
+  caddy-config:

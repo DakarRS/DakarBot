@@ -1,5 +1,5 @@
-"""Bot-wide background behavior ported from exorium's event cogs: the blacklist gate,
-join/leave notices, and the command usage log."""
+"""Bot-wide background behavior: the blacklist gate, join/leave notices and the
+command usage log."""
 import logging
 from typing import Optional
 

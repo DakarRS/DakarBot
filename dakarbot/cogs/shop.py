@@ -6,7 +6,8 @@ from discord.ext import commands
 from ..bot import DakarBot, DakarCog
 from ..economy.balances import MAX_BALANCE, PaymentError
 from ..economy.shop import MAX_DESCRIPTION_LENGTH, MAX_NAME_LENGTH, Shop, ShopError, ShopItem
-from ._economy import log_change, panel, role_problem
+from ..permissions import role_problem
+from ._economy import log_change, panel
 
 MANAGE_GUILD = discord.Permissions(manage_guild=True)
 NO_MENTIONS = discord.AllowedMentions.none()
@@ -33,7 +34,6 @@ class ShopCog(DakarCog, name="Shop"):
         return Shop(self.db)
 
     @discord.slash_command(name="shop", description="See what's for sale in this server.")
-    @commands.guild_only()
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def shop_list(self, ctx: discord.ApplicationContext) -> None:
         items = await self.shop.list(ctx.guild.id)
@@ -45,7 +45,6 @@ class ShopCog(DakarCog, name="Shop"):
         await ctx.respond(view=panel(text[:3900], discord.Color.gold()), allowed_mentions=NO_MENTIONS)
 
     @discord.slash_command(name="buy", description="Buy an item from the shop.")
-    @commands.guild_only()
     @commands.cooldown(1, 3, commands.BucketType.member)
     async def buy(
         self,
@@ -83,7 +82,6 @@ class ShopCog(DakarCog, name="Shop"):
                          purchase.balance, detail=f"**Item:** {discord.utils.escape_markdown(bought.name)}")
 
     @discord.slash_command(name="inventory", description="Show what you've bought, or someone else's.")
-    @commands.guild_only()
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def inventory(
         self,
@@ -109,7 +107,7 @@ class ShopCog(DakarCog, name="Shop"):
         await ctx.respond(view=panel(text[:3900], discord.Color.gold()), allowed_mentions=NO_MENTIONS)
 
     shop_admin = discord.SlashCommandGroup(
-        "shop-admin", "Manage this server's shop.", default_member_permissions=MANAGE_GUILD, guild_only=True
+        "shop-admin", "Manage this server's shop.", default_member_permissions=MANAGE_GUILD
     )
 
     @shop_admin.command(name="add", description="Add an item to the shop.")

@@ -5,7 +5,8 @@ from typing import TYPE_CHECKING
 import discord
 
 from dakarbot.moderation import models
-from dakarbot.moderation.models import MODERATIONS_PER_PAGE, Moderation, ModerationTarget, describe_case_line
+from dakarbot.moderation.display import describe_case_line
+from dakarbot.moderation.models import MODERATIONS_PER_PAGE, Moderation, ModerationTarget
 from dakarbot.ui import LayoutView
 
 if TYPE_CHECKING:

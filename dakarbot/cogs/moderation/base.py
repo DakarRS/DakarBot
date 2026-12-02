@@ -1,22 +1,8 @@
-"""ModerationCog: the actual @discord.slash_command / @user_command / @moderation.
-command declarations pycord requires on the cog class itself, each one a thin
-one-line delegate to its implementation in commands/<name>.py. Shared cross-command
-state — the moderateable checks, the duplicate-moderation confirmation flow, case
-reporting, the mute precheck — lives here since every command needs it and Python
-can't split one class's methods across files the way per-command modules can be
-split for everything else.
+"""The moderation cog's command declarations, each delegating to commands/<name>.py,
+plus what they share: the moderateable checks, the duplicate prompt and the mute check.
 
-Deliberately NOT using `from __future__ import annotations`: pycord reads
-discord.Option(...) directly out of each parameter's raw annotation at command-
-registration time. With postponed evaluation active, every annotation becomes a
-plain string instead of an actual Option instance, so pycord silently falls back to
-treating the parameter as a plain string option — no error at load time, but every
-option ends up wrong, and some crash at invoke time.
-
-Ports modbot's src/commands/user/{Ban,Unban,SoftBan,Kick,Mute,Unmute,Strike,Pardon,
-StrikePurge}Command.js and src/commands/moderation/*.js, the guildBanRemove listener
-from BanRemoveEventListener.js (as on_member_unban below), and the guildMemberAdd
-listener from RestoreMutedRoleEventListener.js (as on_member_join below).
+No `from __future__ import annotations`: pycord reads discord.Option(...) off the raw
+annotations, and as strings every option silently turns into a plain string option.
 """
 
 import logging
@@ -29,16 +15,9 @@ from discord.ext import commands
 from dakarbot.bot import DakarBot, DakarCog
 from dakarbot.moderation import confirmation, models
 from dakarbot.moderation.duration import format_duration
-from dakarbot.moderation.models import (
-    TIMEOUT_LIMIT,
-    ModeratedMember,
-    Moderation,
-    ModerationAction,
-    ModerationTarget,
-    build_case_view,
-    is_moderateable,
-    is_moderateable_by,
-)
+from dakarbot.moderation.display import build_case_view
+from dakarbot.moderation.member import ModeratedMember, is_moderateable, is_moderateable_by
+from dakarbot.moderation.models import TIMEOUT_LIMIT, Moderation, ModerationAction, ModerationTarget
 from dakarbot.ui import LayoutView
 
 from . import commands as cmd
@@ -347,13 +326,8 @@ class ModerationCog(DakarCog, name="Moderation"):
 
     @commands.Cog.listener()
     async def on_member_unban(self, guild: discord.Guild, user: discord.User) -> None:
-        """Detects a ban being removed outside the bot (Discord UI, another bot, or an
-        expired temp ban's own unban call already handles that case separately) and
-        keeps the DB's active-ban state in sync. Matches BanRemoveEventListener.js —
-        this only deactivates the row, it never creates an `unban` moderation record
-        or re-runs MemberWrapper.unban(), to avoid double-logging. See the logging
-        cog's audit-log handler for the attributed case log this defers to.
-        """
+        """Ends the active ban case when someone is unbanned outside the bot. The
+        logging cog records the unban case itself, from the audit log."""
         active_ban = await models.get_active(self.db, guild.id, user.id, ModerationAction.BAN)
         if active_ban is None:
             return
@@ -365,14 +339,8 @@ class ModerationCog(DakarCog, name="Moderation"):
 
     @commands.Cog.listener()
     async def on_member_join(self, member: discord.Member) -> None:
-        """Detects a member with an active mute rejoining and reapplies the muted
-        role — matches RestoreMutedRoleEventListener.js. Note this only ever
-        restores the *role*, never a native Discord timeout, matching modbot
-        exactly: a native timeout doesn't survive a leave/rejoin either way, and
-        modbot's own listener never re-applies one on join — only mutes that used
-        the muted role (i.e. permanent or >28-day mutes; see TIMEOUT_LIMIT) are
-        rejoin-evasion-proof here, same as in modbot.
-        """
+        """Gives the muted role back to a muted member who rejoins. Timeout mutes
+        aren't reapplied."""
         if member.communication_disabled_until is not None:
             return  # already has an active native timeout somehow — nothing to restore
 

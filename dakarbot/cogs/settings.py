@@ -1,62 +1,20 @@
-"""Settings cog: the /settings command tree for configuring the bot per guild.
-
-Ports modbot's src/commands/settings/SettingsCommand.js and its children. Scope
-decisions made while porting:
-
-- help-center and playlist are deferred entirely to the integrations cog (no Zendesk/
-  YouTube integration exists yet to consume them, and both involve live external
-  validation calls plus a per-guild command-resync mechanic that's a genuine
-  discord.js/pycord architecture gap — not worth building against nothing).
-- safe-search is skipped: it's gated behind a bot-operator-level feature whitelist
-  that doesn't exist in this port, and nothing consumes it yet (Cloud Vision isn't
-  built). /safe-search is also a top-level command in modbot, not part of this tree.
-- The channel-scoped invites override doesn't get its own ChannelSettings table/class
-  (modbot has one) — it's the only channel-scoped setting in the entire tree, so it's
-  a nested map inside the guild's own settings blob instead (see guild_settings.py).
+"""/settings: per-server configuration. Invite overrides per channel live in the
+guild's own settings blob.
 """
 
-import logging
 from typing import Awaitable, Callable, Optional
 
 import discord
 
 from ..bot import DakarBot, DakarCog
+from ..moderation import muted_role
+from ..guild_settings import DISABLED
+from ..moderation.duration import format_duration, parse_duration_option
+from ..moderation.models import Punishment, PunishmentAction
+from ..permissions import can_post
 from ..ui import LayoutView, format_list_or_inline
-from ..moderation import models
-from ..moderation.duration import format_duration, parse_duration
-from ..moderation.models import ModerationAction, Punishment, PunishmentAction
-
-logger = logging.getLogger("dakarbot.settings")
 
 MANAGE_GUILD = discord.Permissions(manage_guild=True)
-
-MUTE_ROLE_DENY_PERMS = (
-    "send_messages",
-    "add_reactions",
-    "speak",
-    "send_messages_in_threads",
-    "create_public_threads",
-)
-
-
-def _role_is_editable(guild: discord.Guild, role: discord.Role) -> bool:
-    bot_member = guild.me
-    if bot_member is None:
-        return False
-    return (
-        bot_member.guild_permissions.manage_roles
-        and bot_member.top_role > role
-        and not role.managed
-        and role != guild.default_role
-    )
-
-
-def _channel_usable(guild: discord.Guild, channel: discord.TextChannel) -> bool:
-    bot_member = guild.me
-    if bot_member is None:
-        return False
-    perms = channel.permissions_for(bot_member)
-    return perms.view_channel and perms.send_messages
 
 
 def _channel_or_disabled(channel_id: Optional[int]) -> str:
@@ -101,17 +59,13 @@ class SettingsCog(DakarCog, name="Settings"):
         label: str,
         setter: Callable[[int, Optional[int]], Awaitable[None]],
     ) -> None:
-        """Shared body for log-channel, message-log, and join-log: validate the bot
-        can actually post there, save it (or clear it), and confirm."""
-        if channel is not None and not _channel_usable(ctx.guild, channel):
+        if channel is not None and not can_post(channel):
             await ctx.respond(
                 f"I don't have permission to send messages in {channel.mention}.", ephemeral=True
             )
             return
         await setter(ctx.guild.id, channel.id if channel else None)
         await ctx.respond(f"{label} set to {channel.mention}." if channel else f"{label} disabled.")
-
-    # ---- top-level group ----
 
     settings = discord.SlashCommandGroup(
         "settings", "Configure the bot for this server.", default_member_permissions=MANAGE_GUILD
@@ -246,41 +200,33 @@ class SettingsCog(DakarCog, name="Settings"):
             else "Similar-message detection disabled."
         )
 
+    async def _set_cooldown(
+        self, ctx: discord.ApplicationContext, text: Optional[str], label: str,
+        setter: Callable[[int, int], Awaitable[None]],
+    ) -> None:
+        try:
+            seconds = parse_duration_option(text)
+        except ValueError as exc:
+            await ctx.respond(str(exc), ephemeral=True)
+            return
+        await setter(ctx.guild.id, seconds if seconds is not None else DISABLED)
+        await ctx.respond(f"{label} set to {format_duration(seconds)}." if seconds is not None else f"{label} disabled.")
+
     @settings.command(name="link-cool-down", description="Set the per-user cooldown between posting links.")
     async def link_cool_down(
         self,
         ctx: discord.ApplicationContext,
-        cool_down: discord.Option(
-            str, description="e.g. '10s', '1m'; omit to disable", required=False, default=None
-        ),
+        cool_down: discord.Option(str, description="e.g. '10s', '1m'; omit to disable", required=False, default=None),
     ) -> None:
-        # An unparseable value disables the cooldown rather than erroring — matches
-        # modbot's own (lenient) behavior here.
-        seconds = parse_duration(cool_down) if cool_down else None
-        resolved = seconds if seconds is not None else -1
-        await self.guild_settings.set_link_cooldown(ctx.guild.id, resolved)
-        await ctx.respond(
-            f"Link cooldown set to {format_duration(resolved)}."
-            if resolved >= 0
-            else "Link cooldown disabled."
-        )
+        await self._set_cooldown(ctx, cool_down, "Link cooldown", self.guild_settings.set_link_cooldown)
 
     @settings.command(name="attachment-cool-down", description="Set the per-user cooldown between posting attachments.")
     async def attachment_cool_down(
         self,
         ctx: discord.ApplicationContext,
-        cool_down: discord.Option(
-            str, description="e.g. '10s', '1m'; omit to disable", required=False, default=None
-        ),
+        cool_down: discord.Option(str, description="e.g. '10s', '1m'; omit to disable", required=False, default=None),
     ) -> None:
-        seconds = parse_duration(cool_down) if cool_down else None
-        resolved = seconds if seconds is not None else -1
-        await self.guild_settings.set_attachment_cooldown(ctx.guild.id, resolved)
-        await ctx.respond(
-            f"Attachment cooldown set to {format_duration(resolved)}."
-            if resolved >= 0
-            else "Attachment cooldown disabled."
-        )
+        await self._set_cooldown(ctx, cool_down, "Attachment cooldown", self.guild_settings.set_attachment_cooldown)
 
     # ---- /settings punishments ----
 
@@ -320,9 +266,9 @@ class SettingsCog(DakarCog, name="Settings"):
             return
 
         try:
-            duration_seconds = parse_duration(duration) if duration else None
+            # Strict, so a typo can't turn a temporary ban into a permanent one.
+            duration_seconds = parse_duration_option(duration)
         except ValueError as exc:
-            # Falling back to no duration here would turn a too-long ban into a permanent one.
             await ctx.respond(str(exc), ephemeral=True)
             return
         entry = Punishment(action=PunishmentAction(punishment), duration=duration_seconds, count=strike_count)
@@ -373,72 +319,34 @@ class SettingsCog(DakarCog, name="Settings"):
 
     # ---- /settings muted-role ----
 
-    muted_role = settings.create_subgroup("muted-role", "Configure the role used for long/permanent mutes.")
+    muted_role_group = settings.create_subgroup("muted-role", "Configure the role used for long/permanent mutes.")
 
     async def _apply_muted_role(self, ctx: discord.ApplicationContext, role: discord.Role) -> bool:
-        """Runs the hierarchy check, channel-overwrite setup, and old-role member
-        migration for a new muted role. Returns False (and replies with an error)
-        without changing anything if it can't proceed."""
-        if not _role_is_editable(ctx.guild, role):
-            await ctx.respond(
-                "I can't manage that role — check my role position and permissions.", ephemeral=True
-            )
+        """Replies with the error and returns False if the role can't be used."""
+        old_id = await self.guild_settings.get_muted_role_id(ctx.guild.id)
+        try:
+            muted_role.check_can_apply(ctx.guild, role, ctx.guild.get_role(old_id) if old_id else None)
+        except muted_role.MutedRoleError as exc:
+            await ctx.respond(str(exc), ephemeral=True)
             return False
-
-        old_role_id = await self.guild_settings.get_muted_role_id(ctx.guild.id)
-        old_role = ctx.guild.get_role(old_role_id) if old_role_id else None
-        if old_role is not None and old_role.id != role.id and not _role_is_editable(ctx.guild, old_role):
-            await ctx.respond(
-                f"I can't manage the current muted role ({old_role.mention}) to migrate members off of it.",
-                ephemeral=True,
-            )
-            return False
-
         await ctx.defer()
-
-        for channel in ctx.guild.channels:
-            perms = channel.permissions_for(ctx.guild.me)
-            if not perms.manage_roles:
-                continue
-            overwrite = channel.overwrites_for(role)
-            if any(getattr(overwrite, perm) is not False for perm in MUTE_ROLE_DENY_PERMS):
-                for perm in MUTE_ROLE_DENY_PERMS:
-                    setattr(overwrite, perm, False)
-                try:
-                    await channel.set_permissions(role, overwrite=overwrite, reason="Muted role setup")
-                except discord.HTTPException:
-                    logger.exception("Failed to set muted-role overwrite in channel %s", channel.id)
-
-        if old_role is not None and old_role.id != role.id:
-            active_mutes = await models.get_all_active(self.db, ctx.guild.id, ModerationAction.MUTE)
-            for record in active_mutes:
-                member = ctx.guild.get_member(record.user_id)
-                if member is None:
-                    continue
-                try:
-                    if old_role in member.roles:
-                        await member.remove_roles(old_role, reason="Muted role changed")
-                    await member.add_roles(role, reason="Muted role changed")
-                except discord.HTTPException:
-                    logger.exception("Failed to migrate member %s to new muted role", member.id)
-
-        await self.guild_settings.set_muted_role_id(ctx.guild.id, role.id)
+        await muted_role.apply(self.db, self.guild_settings, ctx.guild, role)
         return True
 
-    @muted_role.command(name="create", description="Create and set a new muted role.")
+    @muted_role_group.command(name="create", description="Create and set a new muted role.")
     async def muted_role_create(self, ctx: discord.ApplicationContext) -> None:
         role = await ctx.guild.create_role(name="Muted", hoist=False, reason="Muted role setup")
         if await self._apply_muted_role(ctx, role):
             await ctx.respond(f"Created and set the muted role to {role.mention}.")
 
-    @muted_role.command(name="set", description="Use an existing role as the muted role.")
+    @muted_role_group.command(name="set", description="Use an existing role as the muted role.")
     async def muted_role_set(
         self, ctx: discord.ApplicationContext, role: discord.Option(discord.Role, description="Role to use")
     ) -> None:
         if await self._apply_muted_role(ctx, role):
             await ctx.respond(f"Muted role set to {role.mention}.")
 
-    @muted_role.command(name="disable", description="Disable the muted role.")
+    @muted_role_group.command(name="disable", description="Disable the muted role.")
     async def muted_role_disable(self, ctx: discord.ApplicationContext) -> None:
         await self.guild_settings.set_muted_role_id(ctx.guild.id, None)
         await ctx.respond("Muted role disabled. This does not unmute anyone currently muted with it.")

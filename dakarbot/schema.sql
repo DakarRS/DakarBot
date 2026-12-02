@@ -203,3 +203,12 @@ CREATE TABLE IF NOT EXISTS reminders (
 
 CREATE INDEX IF NOT EXISTS reminders_due ON reminders (due);
 CREATE INDEX IF NOT EXISTS reminders_user_id ON reminders (user_id);
+
+-- Dashboard logins. Only a hash of the cookie's token is stored.
+CREATE TABLE IF NOT EXISTS dashboard_sessions (
+    token_hash TEXT PRIMARY KEY,
+    user_id    BIGINT NOT NULL,
+    username   TEXT NOT NULL,
+    avatar     TEXT NULL,
+    expires_at BIGINT NOT NULL
+);

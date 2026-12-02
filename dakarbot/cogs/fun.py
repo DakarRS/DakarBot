@@ -1,4 +1,4 @@
-"""/fox and /pokemon, ported from exorium's social cog."""
+"""/fox and /pokemon."""
 from typing import Optional
 
 import discord

@@ -1,0 +1,21 @@
+# The host comes from the server's .env, so it never appears in the repo.
+{$DAKARBOT_SITE_HOST} {
+	encode gzip
+
+	handle /api/* {
+		reverse_proxy bot:8000
+	}
+
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options DENY
+	}
+}

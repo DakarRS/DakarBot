@@ -150,7 +150,6 @@ class GamblingCog(DakarCog, name="Gambling"):
         await ctx.respond(view=panel(f"{heading}\n{text}\n-# Balance: {played.balance:,} {name}", color))
 
     @discord.slash_command(name="coinflip", description="Call heads or tails. A correct call doubles your bet.")
-    @commands.guild_only()
     @commands.cooldown(1, 3, commands.BucketType.member)
     async def coinflip(
         self,
@@ -162,7 +161,6 @@ class GamblingCog(DakarCog, name="Gambling"):
         await self._play(ctx, bet, coinflip_multiplier(call, result), f"## Coinflip\nIt landed on **{result}**.")
 
     @discord.slash_command(name="slots", description="Spin the slot machine.")
-    @commands.guild_only()
     @commands.cooldown(1, 3, commands.BucketType.member)
     async def slots(self, ctx: discord.ApplicationContext, bet: bet_option()) -> None:
         reels = spin(_rng)
@@ -170,7 +168,6 @@ class GamblingCog(DakarCog, name="Gambling"):
         await self._play(ctx, bet, slots_multiplier(reels), f"## Slots\n`{shown}`")
 
     @discord.slash_command(name="blackjack", description="Play a hand of blackjack against the dealer.")
-    @commands.guild_only()
     @commands.cooldown(1, 5, commands.BucketType.member)
     async def blackjack(self, ctx: discord.ApplicationContext, bet: bet_option()) -> None:
         name = await self.guild_settings.get_currency_name(ctx.guild.id)

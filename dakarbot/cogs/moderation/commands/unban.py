@@ -1,6 +1,5 @@
-"""Implementation for /unban and its Unban modal (only ever opened from the /user
-info panel's action row — modbot's UnbanCommand doesn't support a Discord user
-context menu, only /user's button does)."""
+"""Implementation for /unban and its Unban modal, which only the /user panel's
+buttons open."""
 from typing import TYPE_CHECKING, Optional
 
 import discord

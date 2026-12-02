@@ -1,28 +1,7 @@
-"""In-memory, per-process state for the message-filtering checks: spam/similar-
-message detection (modbot's RepeatedMessage.js) and link/attachment cooldowns
-(AutoModManager's `#cooldowns` map). Unlike filtering/models.py, none of this is
-persisted — a bot restart clears it, matching modbot's own plain in-memory Maps.
+"""In-memory automod state: recent messages for spam and similar-message detection,
+and link/attachment cooldowns. A restart clears it.
 
-Automod-triggered deletions still get logged to the message-log channel, attributed
-to their specific reason (matching Bot.js's delete(message, reason) also calling
-logMessageDeletion) — via DakarBot.delete_message(message, reason=...) dispatching
-on_automod_delete, which the logging cog listens for. That keeps the reason-
-attribution logic (and its Discord-formatting helpers) solely in the logging cog
-rather than importing it here, while still avoiding on_message_delete's generic
-"message vanished" notice for the same deletion (it's suppressed there via the
-same recently_deleted_message_ids marking every bot-initiated delete already used).
-
-One thing deliberately not reproduced from the JS source — a scope decision, not a
-faithful port:
-
-- modbot's own cooldown cleanup (`AutoModManager#cleanUpCaches`, on a 5s interval)
-  stores each key's *last allowed action* timestamp and evicts once `stored_time <
-  now` — which, running every 5 seconds, evicts almost every entry within 5 seconds
-  of it being set, regardless of the actual configured cooldown length. That silently
-  neuters any cooldown longer than ~5 seconds (the vast majority of configured
-  values, since the default is 10s) — a real bug, not a design choice, so it's not
-  ported. `check_cooldown` below stores each key's cooldown *end* time directly and
-  `cleanup_cooldowns` only evicts once that end time has actually passed.
+Cooldowns store when they end, so cleanup never drops one that's still running.
 """
 from __future__ import annotations
 
@@ -33,14 +12,12 @@ from dataclasses import dataclass, field
 import discord
 
 from ..bot import DakarBot
-from .models import compare_two_strings
+from .triggers import compare_two_strings
 
-# How long a message stays eligible for spam/similar-message comparisons — matches
-# RepeatedMessage.js's per-message 60000ms cache lifetime.
+# How long a message counts toward spam and similar-message checks.
 MESSAGE_RETENTION_SECONDS = 60
 
-# Dice-coefficient threshold for two messages counting as "the same" — matches
-# RepeatedMessage.js's similarEnough().
+# How similar two messages must be (0 to 1) to count as the same.
 SIMILARITY_THRESHOLD = 0.85
 
 
@@ -72,10 +49,7 @@ def _prune(tracker: _UserTracker, now: float) -> None:
 
 
 def add_message(message: discord.Message) -> None:
-    """Track a message for spam/similar-message purposes. Must be called before
-    check_spam/check_similar for that same message — both checks include the just-
-    added message in their own counts, matching RepeatedMessage.add() being called
-    before AutoModManager#spam runs its checks."""
+    """Call before check_spam/check_similar: both count the message itself."""
     key = _spam_key(message.guild.id, message.author.id)
     now = time.monotonic()
     tracker = _spam_trackers.setdefault(key, _UserTracker())
@@ -95,19 +69,14 @@ async def _bulk_delete(bot: DakarBot, messages: list[discord.Message], reason: s
         await messages[0].channel.delete_messages(messages)
     except discord.HTTPException:
         pass
-    # delete_messages() is a single bulk HTTP call, not per-message like
-    # bot.delete_message(), so the on_automod_delete dispatch (for the message-log's
-    # reason-attributed entry — see bot.py's delete_message docstring) happens here
-    # instead, once per deleted message, matching RepeatedMessage.delete()'s own
-    # per-message bot.logMessageDeletion(m, reason) calls.
+    # A bulk delete bypasses bot.delete_message, so log each message's reason here.
     for m in messages:
         bot.dispatch("automod_delete", m, reason)
 
 
 async def check_spam(bot: DakarBot, message: discord.Message, limit: int, timeout_seconds: float) -> bool:
-    """Deletes every currently-tracked message for this user (in this guild) if more
-    than `limit` are cached, warning them once per tracking window. Returns whether
-    the message was (part of a) deletion."""
+    """Deletes the user's recent messages if there are more than `limit`, warning once
+    per window. Returns whether anything was deleted."""
     key = _spam_key(message.guild.id, message.author.id)
     tracker = _spam_trackers.get(key)
     if tracker is None or len(tracker.entries) <= limit:
@@ -140,8 +109,7 @@ async def check_similar(bot: DakarBot, message: discord.Message, limit: int, tim
 
 
 async def send_warning(bot: DakarBot, message: discord.Message, text: str, timeout_seconds: float) -> None:
-    """Sends a self-deleting mention+warning in the same channel — shared by the
-    spam/similar-message checks here and the content checks in checks.py."""
+    """Posts a warning mentioning the author, deleted again after `timeout_seconds`."""
     try:
         response = await message.channel.send(f"{message.author.mention} {text}")
     except discord.HTTPException:
@@ -167,8 +135,7 @@ def _cooldown_key(kind: str, guild_id: int, user_id: int) -> str:
 
 
 def check_cooldown(kind: str, guild_id: int, user_id: int, cooldown_seconds: int) -> "int | None":
-    """Returns None (and starts a fresh cooldown window) if the action is currently
-    allowed, or the number of seconds remaining if it's still on cooldown."""
+    """None if allowed (starting a new cooldown), else the seconds left."""
     key = _cooldown_key(kind, guild_id, user_id)
     now = int(time.time())
     cooldown_end = _cooldown_ends.get(key, 0)
@@ -179,9 +146,7 @@ def check_cooldown(kind: str, guild_id: int, user_id: int, cooldown_seconds: int
 
 
 def cleanup_stale() -> None:
-    """Bounds memory for both caches above — call periodically (matches
-    AutoModManager's own 5-second interval sweep, though nothing here strictly
-    depends on running that often)."""
+    """Drops expired entries so memory stays bounded. Run periodically."""
     now_ts = int(time.time())
     stale_cooldowns = [k for k, end in _cooldown_ends.items() if end <= now_ts]
     for key in stale_cooldowns:

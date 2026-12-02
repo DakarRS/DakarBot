@@ -68,7 +68,7 @@ class GifStore:
 
     async def repair_legacy_urls(self) -> int:
         """Rewrites rows still on media1.tenor.com, splitting any that hold several glued
-        links (one exorium entry was missing a comma), and deletes DROPPED_URLS. Returns
+        links, and deletes DROPPED_URLS. Returns
         rows repaired."""
         rows = await self._db.fetchall("SELECT * FROM gifs WHERE url LIKE 'https://media1.tenor.com/%'")
         async with self._db.transaction() as conn:

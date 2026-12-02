@@ -1,4 +1,4 @@
-"""/rps duels for a pot and /rob (off unless an admin turns it on with /currency rob).
+"""/rps duels for a pot and /rob (off unless an admin turns it on with /currency-admin rob).
 Both rps bets are held until the duel ends; a decline, timeout or tie refunds them."""
 import asyncio
 import random
@@ -151,7 +151,6 @@ class RpsView(LayoutView):
 
 class DuelsCog(DakarCog, name="Duels"):
     @discord.slash_command(name="rps", description="Challenge someone to rock paper scissors for a pot.")
-    @commands.guild_only()
     @commands.cooldown(1, 10, commands.BucketType.member)
     async def rps(
         self,
@@ -174,7 +173,6 @@ class DuelsCog(DakarCog, name="Duels"):
         view.message = await ctx.interaction.original_response()
 
     @discord.slash_command(name="rob", description="Try to steal from someone. Get caught and you pay them.")
-    @commands.guild_only()
     @commands.cooldown(1, 5, commands.BucketType.member)
     async def rob(
         self,
@@ -182,7 +180,7 @@ class DuelsCog(DakarCog, name="Duels"):
         member: discord.Option(discord.Member, description="Who to rob"),
     ) -> None:
         if not await self.guild_settings.get_rob_enabled(ctx.guild.id):
-            await ctx.respond("Robbing is turned off in this server. Admins can turn it on with /currency rob.",
+            await ctx.respond("Robbing is turned off in this server. Admins can turn it on with /currency-admin rob.",
                               ephemeral=True)
             return
         if member.bot:

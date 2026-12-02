@@ -73,7 +73,6 @@ class LeaderboardView(LayoutView):
 
 class LeaderboardCog(DakarCog, name="Leaderboard"):
     @discord.slash_command(name="leaderboard", description="See who's richest, highest level and on the longest daily streak.")
-    @commands.guild_only()
     @commands.cooldown(1, 10, commands.BucketType.user)
     async def leaderboard(self, ctx: discord.ApplicationContext) -> None:
         guild_id, caller_id = ctx.guild.id, ctx.author.id

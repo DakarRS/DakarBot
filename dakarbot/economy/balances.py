@@ -1,4 +1,4 @@
-"""Per-guild currency balances, ported from exorium's currency cog. Balances can't go
+"""Per-guild currency balances. Balances can't go
 negative (enforced by the table's CHECK too), and transfers are a single transaction
 so money is never lost or duplicated halfway."""
 from __future__ import annotations

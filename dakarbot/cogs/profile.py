@@ -17,7 +17,6 @@ def _ranked(text: str, rank) -> str:
 
 class ProfileCog(DakarCog, name="Profile"):
     @discord.slash_command(name="profile", description="Show your profile, or someone else's.")
-    @commands.guild_only()
     @commands.cooldown(1, 5, commands.BucketType.user)
     async def profile(
         self,

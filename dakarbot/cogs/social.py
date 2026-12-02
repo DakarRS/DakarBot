@@ -1,5 +1,4 @@
-"""/action (hug, pat, blush, ...) and the owner-only /gifs table behind it. Ports
-exorium's 20-odd social commands as a single command."""
+"""/action (hug, pat, blush, ...) and the owner-only /gifs table behind it."""
 import discord
 from discord.ext import commands
 

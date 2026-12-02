@@ -1,14 +1,7 @@
-"""Background interval tasks.
+"""Expires bans and mutes every 30 seconds.
 
-Ports modbot's src/interval/UnbanInterval.js and UnmuteInterval.js as a single pycord
-tasks.loop background task, on the same 30s cadence. TransferMuteToTimeoutInterval and
-CleanupConfirmationInterval land later, once the settings/automod machinery they
-depend on exists.
-
-Expiry goes through the same ModeratedMember.unban()/unmute() the /unban and /unmute
-commands use (not a bare DB update), so an auto-expired ban gets a proper `unban` case
-record too, with the bot itself as moderator — matching modbot's own approach of
-reusing MemberWrapper for interval-driven actions.
+Expiry goes through the same ModeratedMember.unban()/unmute() as the commands, so an
+expired ban still gets an unban case, with the bot as moderator.
 """
 
 import logging
@@ -19,7 +12,8 @@ from discord.ext import tasks
 from ..bot import DakarBot, DakarCog
 from ..error_reporting import restart_crashed_loop
 from ..moderation import models
-from ..moderation.models import ModeratedMember, Moderation, ModerationAction
+from ..moderation.member import ModeratedMember
+from ..moderation.models import Moderation, ModerationAction
 
 logger = logging.getLogger("dakarbot.intervals")
 

@@ -1,11 +1,5 @@
-"""Per-channel settings, mirroring guild_settings.py's single-JSON-blob-per-scope
-pattern but keyed by channel. The only setting stored here is /lock's saved prior
-permission-overwrite state (modbot's ChannelSettings.lock) — the per-channel invites
-override is the only OTHER channel-scoped setting anywhere in modbot's tree, and it
-already lives in guild_settings.py's own nested map (see that module's docstring),
-so it wasn't worth moving. This one needs its own table: lock state must survive
-restarts and be queryable per-guild (/unlock --global needs "every channel in this
-guild with saved lock state" without an O(channel count) scan).
+"""Per-channel settings, one JSON blob per channel. Holds /lock's saved permission
+overwrites, which must survive restarts and be listable per guild for a global /unlock.
 """
 from __future__ import annotations
 

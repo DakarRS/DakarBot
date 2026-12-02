@@ -1,7 +1,4 @@
-"""One module per command, each exposing a single async run(cog, ctx, ...) function.
-base.py's thin command methods (the ones pycord actually needs the Option-annotated
-signatures on) just call these directly, e.g. `await commands.ban.run(self, ctx, ...)`.
-"""
+"""One module per command, each with an async run(cog, ctx, ...) that base.py calls."""
 from . import (
     ban,
     clear,

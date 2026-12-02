@@ -6,7 +6,7 @@ import discord
 from dakarbot.moderation.models import Moderation
 
 from .._action_modal import ActionModal
-from .._util import parse_duration_option
+from dakarbot.moderation.duration import parse_duration_option
 
 if TYPE_CHECKING:
     from ..base import ModerationCog

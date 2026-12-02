@@ -10,7 +10,7 @@ import aiohttp
 import discord
 from discord.ext import commands
 
-from . import settings
+from . import api, settings
 from .blacklist import Blacklist
 from .channel_settings import ChannelSettings
 from .db import Database
@@ -56,32 +56,17 @@ class DakarBot(commands.AutoShardedBot):
         self.channel_settings: Optional[ChannelSettings] = None
         self.blacklist: Optional[Blacklist] = None
         self.http_session: Optional[aiohttp.ClientSession] = None
+        self.api_server: Optional[api.ApiServer] = None
         self.started_at = time.time()
-        # Messages the bot itself deleted, so the logging cog's on_message_delete
-        # doesn't log its own housekeeping deletes as if a user's message vanished.
-        # Delete-on-read, no TTL — mirrors modbot's Bot.js `deletedMessages` Set
-        # exactly, including its latent (harmless) leak if the gateway event never
-        # arrives for a message the bot deleted (e.g. the channel itself is deleted
-        # first).
+        # Messages the bot deleted itself, so the logging cog doesn't report them as a
+        # user's message vanishing. Removed when the delete event arrives.
         self.recently_deleted_message_ids: set[int] = set()
         self._load_cogs()
 
     def _load_cogs(self) -> None:
-        # Deliberately not pycord's load_extensions("dakarbot.cogs", recursive=True):
-        # that resolves the folder relative to the process's cwd (via
-        # os.path.join(*name.split("."))), not this file's location, so it silently
-        # loads zero cogs — no error — whenever the bot isn't launched with cwd
-        # exactly at the project root (e.g. run from an IDE). Discovering entries
-        # ourselves via __file__ and loading each by its resolved dotted module name
-        # sidesteps that: name-based load_extension goes through normal import
-        # resolution (sys.path), which is cwd-independent.
-        #
-        # A cog is either a flat dakarbot/cogs/<name>.py file, or a package
-        # dakarbot/cogs/<name>/__init__.py — the latter lets a large cog split its
-        # command implementations across multiple files while still presenting one
-        # loadable extension. Either way, names starting with `_` are skipped (not
-        # a cog — shared helpers live there instead, e.g. a package's internal
-        # command/modal/view modules).
+        # Not load_extensions(recursive=True): it resolves the folder from the cwd and
+        # silently loads nothing when started elsewhere. A cog is a cogs/<name>.py file
+        # or a cogs/<name>/ package; names starting with _ are helpers, not cogs.
         names = set()
         for path in COGS_DIR.iterdir():
             if path.name.startswith("_"):
@@ -100,12 +85,7 @@ class DakarBot(commands.AutoShardedBot):
                 logger.exception("Failed to load cog %s", extension)
 
     async def start(self, token: str, *, reconnect: bool = True) -> None:
-        # pycord has no setup_hook (that's a discord.py-2.x-only feature — it doesn't
-        # exist anywhere in this package, so overriding it silently never runs).
-        # Overriding start() instead runs this in the same loop, before login +
-        # gateway connect, which is the actual timing we need: cogs are loaded
-        # synchronously in __init__ (above) and access self.db/self.guild_settings
-        # lazily, only when a command executes, by which point this has long finished.
+        # pycord has no setup_hook, so async setup runs here, before login.
         if settings.ERROR_CHANNEL_ID:
             reporter = ErrorReporter(self, settings.ERROR_CHANNEL_ID)
             reporter.start()
@@ -122,22 +102,21 @@ class DakarBot(commands.AutoShardedBot):
         if refunded:
             logger.info("Refunded %d bets from games cut short by the restart", refunded)
         self.http_session = aiohttp.ClientSession(headers={"User-Agent": "DakarBot (Discord bot)"})
+        if settings.DASHBOARD_PORT:
+            self.api_server = api.start(self, settings.DASHBOARD_PORT)
         await super().start(token, reconnect=reconnect)
 
     async def delete_message(self, message: discord.Message, reason: Optional[str] = None) -> None:
-        """Delete a message on the bot's own behalf (e.g. automod removing a rule-
-        violating message) without the logging cog reporting it as a generic user-
-        vanished deletion. Marks the id before deleting, matching modbot's
-        Bot.delete(). If `reason` is given, dispatches on_automod_delete so the
-        logging cog can still log the deletion attributed to that specific reason —
-        matching Bot.js's own delete(message, reason) calling logMessageDeletion —
-        rather than the message just silently disappearing from the log entirely."""
+        """Delete a message without the logging cog reporting it as a user's delete.
+        With a reason, on_automod_delete fires so the log shows why it was removed."""
         self.recently_deleted_message_ids.add(message.id)
         await message.delete()
         if reason:
             self.dispatch("automod_delete", message, reason)
 
     async def close(self) -> None:
+        if self.api_server is not None:
+            await self.api_server.stop()
         if self.http_session is not None:
             await self.http_session.close()
         if self.db is not None:

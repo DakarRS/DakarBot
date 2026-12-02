@@ -1,27 +1,7 @@
-"""Message-filter enforcement — ports modbot's AutoModManager.js (run from
-AutoModEventListener.js / AutoModMessageEditEventListener.js) plus
-AutoResponseEventListener.js's separate auto-reply pass. Cloud Vision image scanning
-is deliberately not ported — see filtering/models.py's module docstring.
+"""Automod checks run on each message, and the auto-response pass.
 
-Two deliberate behavior fixes versus the JS source, not faithful ports:
-
-- modbot's bad-word check applies its own configured punishment (mute/ban/strike/
-  none) AND the outer dispatcher loop still applies a blanket 30-second timeout on
-  top, since the loop only knows "was the message deleted", not "did this check
-  already punish the member itself". A bad-word configured to strike (or do nothing)
-  would, in modbot, still always time the member out for 30s regardless. That's
-  unintentional stacking, not an escalation, so it's fixed here: bad-words reports
-  that it already handled punishment, and the dispatcher skips the generic timeout
-  for it — every other check (caps, invites, cooldowns, spam/similar) still gets it.
-
-- modbot's spam/similar-message check (`AutoModManager#spam`) calls
-  `RepeatedMessage.checkSpam`/`checkSimilar`, which already deletes the offending
-  messages and sends its own warning — then, on a true result, `#spam` calls
-  `#deleteAndWarn` on the *same already-deleted message* again, sending a *second*,
-  differently-worded warning and re-attempting a delete that's already happened
-  (silently swallowed as an "unknown message" error). That's a redundant double-
-  warning bug, not two intentionally different notices, so it's not ported: spam and
-  similar-message checks here send exactly one warning, from tracking.py.
+Bad words apply their own punishment. Every other check that deletes a message also
+gives a 30-second timeout, but not on top of a bad word's punishment.
 """
 from __future__ import annotations
 
@@ -37,7 +17,8 @@ import discord
 
 from ..guild_settings import GuildSettings
 from ..moderation.duration import format_duration
-from ..moderation.models import ModeratedMember, PunishmentAction
+from ..moderation.member import ModeratedMember
+from ..moderation.models import PunishmentAction
 from . import models, tracking
 from .models import BadWord
 

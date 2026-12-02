@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 import discord
 
 from dakarbot.moderation import models
-from dakarbot.moderation.models import build_case_container
+from dakarbot.moderation.display import build_case_container
 from dakarbot.ui import LayoutView
 
 if TYPE_CHECKING:

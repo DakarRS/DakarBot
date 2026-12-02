@@ -1,5 +1,4 @@
-"""/about: bot info, latency and links. Ports exorium's stats/ping/invite/support
-commands as one panel (there's no privacy policy yet, so no Privacy button)."""
+"""/about: bot info, latency and links in one panel."""
 import platform
 import time
 

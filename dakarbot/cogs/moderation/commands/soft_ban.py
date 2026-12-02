@@ -5,7 +5,8 @@ import discord
 
 from dakarbot.moderation.models import Moderation
 
-from .._util import DEFAULT_DELETE_SECONDS, parse_duration_option
+from dakarbot.moderation.duration import parse_duration_option
+from dakarbot.moderation.models import DEFAULT_DELETE_MESSAGE_SECONDS
 
 if TYPE_CHECKING:
     from ..base import ModerationCog
@@ -20,7 +21,7 @@ async def run(
     delete: Optional[str],
 ) -> None:
     try:
-        delete_seconds = parse_duration_option(delete) or DEFAULT_DELETE_SECONDS
+        delete_seconds = parse_duration_option(delete) or DEFAULT_DELETE_MESSAGE_SECONDS
     except ValueError as exc:
         await ctx.respond(str(exc), ephemeral=True)
         return

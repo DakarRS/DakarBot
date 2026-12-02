@@ -1,13 +1,13 @@
-"""Human-readable duration parsing/formatting, matching modbot's src/util/timeutils.js.
+"""Human-readable duration parsing and formatting.
 
-Supports compound durations like "1d 12h". Units are case-insensitive except the
-single-letter forms "M" (month) and "m" (minute), which collide once lowercased —
-modbot disambiguates those two specifically by case, so we do too.
+Supports compound durations like "1d 12h". Units are case-insensitive except "M"
+(month) and "m" (minute), which only differ by case.
 """
 from __future__ import annotations
 
 import math
 import re
+from typing import Optional
 
 _YEAR = 365 * 24 * 3600
 _MONTH = 30 * 24 * 3600
@@ -92,3 +92,13 @@ def format_duration(duration: int) -> str:
             remaining -= count * unit_seconds
             parts.append(f"{count} {name}{'s' if count != 1 else ''}")
     return " ".join(parts)
+
+
+def parse_duration_option(text: Optional[str]) -> Optional[int]:
+    """Like parse_duration, but text that isn't a duration is an error, not None."""
+    if not text:
+        return None
+    parsed = parse_duration(text)
+    if parsed is None:
+        raise ValueError(f"Couldn't parse duration: {text!r}")
+    return parsed
