@@ -20,10 +20,11 @@ services:
   web:
     image: ghcr.io/dakarrs/dakarbot-web:${IMAGE_TAG:?set IMAGE_TAG}
     restart: always
-    ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
+    # The shared ingress owns ports 80 and 443 and passes our traffic through.
+    networks:
+      default:
+      ingress:
+        aliases: [dakarbot-web]
     environment:
       DAKARBOT_SITE_HOST: ${DAKARBOT_SITE_HOST:?set DAKARBOT_SITE_HOST}
     volumes:
@@ -47,6 +48,10 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
+
+networks:
+  ingress:
+    external: true
 
 volumes:
   postgres-data:
