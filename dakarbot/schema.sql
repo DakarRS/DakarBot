@@ -99,6 +99,7 @@ CREATE TABLE IF NOT EXISTS blacklist (
     created   BIGINT NOT NULL,
     PRIMARY KEY (kind, target_id)
 );
+ALTER TABLE blacklist ADD COLUMN IF NOT EXISTS name TEXT NULL DEFAULT NULL;
 
 CREATE TABLE IF NOT EXISTS suggestions (
     id              SERIAL PRIMARY KEY,

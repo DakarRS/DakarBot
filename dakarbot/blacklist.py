@@ -21,6 +21,7 @@ class BlacklistEntry:
     target_id: int
     reason: Optional[str]
     created: int
+    name: Optional[str]  # As it was when blacklisted, if the bot could see it
 
 
 class Blacklist:
@@ -37,12 +38,12 @@ class Blacklist:
     def is_blacklisted(self, kind: BlacklistKind, target_id: Optional[int]) -> bool:
         return target_id in self._ids[kind]
 
-    async def add(self, kind: BlacklistKind, target_id: int, reason: Optional[str]) -> bool:
+    async def add(self, kind: BlacklistKind, target_id: int, reason: Optional[str], name: Optional[str] = None) -> bool:
         """Returns False if it was already blacklisted."""
         added = await self._db.execute(
-            "INSERT INTO blacklist (kind, target_id, reason, created) VALUES ($1, $2, $3, $4)"
+            "INSERT INTO blacklist (kind, target_id, reason, created, name) VALUES ($1, $2, $3, $4, $5)"
             " ON CONFLICT DO NOTHING",
-            kind.value, target_id, reason, int(time.time()),
+            kind.value, target_id, reason, int(time.time()), name,
         )
         self._ids[kind].add(target_id)
         return added > 0
@@ -57,5 +58,6 @@ class Blacklist:
     async def list(self) -> list[BlacklistEntry]:
         rows = await self._db.fetchall("SELECT * FROM blacklist ORDER BY created, target_id")
         return [
-            BlacklistEntry(BlacklistKind(r["kind"]), r["target_id"], r["reason"], r["created"]) for r in rows
+            BlacklistEntry(BlacklistKind(r["kind"]), r["target_id"], r["reason"], r["created"], r["name"])
+            for r in rows
         ]

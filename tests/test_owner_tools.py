@@ -11,7 +11,7 @@ async def test_blacklist_add_remove_and_cache(db):
     await blacklist.load()
     assert not blacklist.is_blacklisted(BlacklistKind.USER, 5)
 
-    assert await blacklist.add(BlacklistKind.USER, 5, "spam") is True
+    assert await blacklist.add(BlacklistKind.USER, 5, "spam", "someone") is True
     assert await blacklist.add(BlacklistKind.USER, 5, "again") is False
     assert blacklist.is_blacklisted(BlacklistKind.USER, 5)
     assert not blacklist.is_blacklisted(BlacklistKind.SERVER, 5)  # kinds are separate
@@ -19,7 +19,9 @@ async def test_blacklist_add_remove_and_cache(db):
     fresh = Blacklist(db)
     await fresh.load()
     assert fresh.is_blacklisted(BlacklistKind.USER, 5)
-    assert [(e.kind, e.target_id, e.reason) for e in await fresh.list()] == [(BlacklistKind.USER, 5, "spam")]
+    assert [(e.kind, e.target_id, e.reason, e.name) for e in await fresh.list()] == [
+        (BlacklistKind.USER, 5, "spam", "someone")
+    ]
 
     assert await blacklist.remove(BlacklistKind.USER, 5) is True
     assert await blacklist.remove(BlacklistKind.USER, 5) is False

@@ -43,6 +43,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 - Blacklisted users could still use the dashboard.
+- The blacklist lost a server's name once the bot had left it.
 - Changing a part of the dashboard now needs the same permission as its command, so cases
   need Timeout Members instead of Manage Server. The other parts are read-only.
 - A failed dashboard sign-in showed no error, and saving an invite override discarded

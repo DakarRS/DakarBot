@@ -125,7 +125,10 @@ class OwnerCog(DakarCog, name="Owner"):
             await ctx.respond("The blacklist is empty.", ephemeral=True)
             return
         lines = [
-            f"**{e.kind.value.title()}** `{e.target_id}` <t:{e.created}:d>" + (f": {e.reason}" if e.reason else "")
+            f"**{e.kind.value.title()}** "
+            + (f"{discord.utils.escape_markdown(e.name)} " if e.name else "")
+            + f"`{e.target_id}` <t:{e.created}:d>"
+            + (f": {e.reason}" if e.reason else "")
             for e in entries[:BLACKLIST_LIST_LIMIT]
         ]
         if len(entries) > BLACKLIST_LIST_LIMIT:

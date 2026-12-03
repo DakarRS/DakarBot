@@ -247,6 +247,7 @@ async def test_owner_blacklist_rules(bot):
         assert (await client.post(url, json={"kind": "user", "id": str(2**63)})).status_code == 422
 
         user = {"kind": "user", "id": str(MEMBER), "reason": "spam"}
+        bot.get_or_fetch_user = AsyncMock(side_effect=discord.HTTPException(MagicMock(status=500), "down"))
         assert (await client.post(url, json=user)).status_code == 201
         assert (await client.post(url, json=user)).status_code == 400
         assert bot.blacklist.is_blacklisted(BlacklistKind.USER, MEMBER)
@@ -256,7 +257,9 @@ async def test_owner_blacklist_rules(bot):
         assert server.json() == {"left_server": "Test"}
         guild.leave.assert_awaited_once()
 
-        assert {e["id"] for e in (await client.get(url)).json()} == {str(MEMBER), str(GUILD_ID)}
+        bot.get_guild = {}.get
+        names = {e["id"]: e["name"] for e in (await client.get(url)).json()}
+        assert names == {str(MEMBER): None, str(GUILD_ID): "Test"}
         assert (await client.delete(f"{url}/user/{MEMBER}")).status_code == 204
         assert not bot.blacklist.is_blacklisted(BlacklistKind.USER, MEMBER)
         assert (await client.delete(f"{url}/user/{MEMBER}")).status_code == 404

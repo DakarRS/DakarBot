@@ -4,7 +4,7 @@ export function Privacy() {
   return (
     <article className="page prose">
       <h1>Privacy policy</h1>
-      <p className="muted">Last updated 2 December 2026</p>
+      <p className="muted">Last updated 3 December 2026</p>
       <p>
         This is what DakarBot and the dashboard store, what it's used for and how you can get it removed. DakarBot
         only gets what Discord sends to it, so it can't do anything with your account itself.
@@ -19,7 +19,7 @@ export function Privacy() {
           For the economy and leveling: balances, daily streaks, purchases, XP, levels, bets in progress
           and how often you used each <code>/action</code> on someone.
         </li>
-        <li>The ids of users and servers that are blacklisted from DakarBot, and the reason.</li>
+        <li>The ids and names of users and servers that are blacklisted from DakarBot, and the reason.</li>
         <li>The text and time of your reminders. These are deleted once they're sent or you cancel them.</li>
         <li>Suggestions you send with <code>/suggest</code>, and what was decided on them.</li>
         <li>

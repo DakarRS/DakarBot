@@ -71,7 +71,7 @@ def _target_name(bot: Any, kind: BlacklistKind, target_id: int) -> Optional[str]
 @router.get("/blacklist")
 async def list_blacklist(bot: Bot) -> list[dict[str, Any]]:
     return [
-        {"kind": e.kind.value, "id": str(e.target_id), "name": _target_name(bot, e.kind, e.target_id),
+        {"kind": e.kind.value, "id": str(e.target_id), "name": _target_name(bot, e.kind, e.target_id) or e.name,
          "reason": e.reason, "created": e.created}
         for e in reversed(await bot.blacklist.list())
     ]
