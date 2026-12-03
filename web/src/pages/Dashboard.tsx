@@ -20,7 +20,8 @@ export function Dashboard() {
 
   if (me.error instanceof ApiError && me.error.status === 401) {
     return (
-      <div className="page center">
+      <div className="page signin">
+        <p className="kicker mono">Sign in</p>
         <h1>Dashboard</h1>
         <p>Sign in with Discord to change the settings of your servers.</p>
         <a className="button primary" href={loginUrl}>Sign in with Discord</a>

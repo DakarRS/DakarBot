@@ -22,7 +22,7 @@ function Layout() {
   return (
     <>
       <header className="nav">
-        <Link to="/" className="brand">Dakar<span>Bot</span></Link>
+        <Link to="/" className="brand"><i aria-hidden="true">峠</i>DakarBot</Link>
         <nav>
           <Link to="/commands">Commands</Link>
           <Link to="/dashboard">Dashboard</Link>

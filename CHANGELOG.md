@@ -26,6 +26,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   managers also get a short setup guide.
 
 ### Changed
+- The website and dashboard have a new look that matches arexem.com.
 - `/currency` is now `/currency-admin`, matching `/shop-admin` and `/levels-admin`.
 - `/balance-reset` is gone. Your own `/balance` has a Reset button instead, with the
   same confirmation.
