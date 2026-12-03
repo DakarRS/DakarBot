@@ -6,7 +6,7 @@ import discord
 import psutil
 
 from .. import settings
-from ..about import build_invite_url, build_user_install_url
+from ..about import build_invite_url, build_user_install_url, site_links
 from ..bot import EVERYWHERE, DakarBot, DakarCog
 from ..ui import LayoutView
 
@@ -59,12 +59,15 @@ class AboutCog(DakarCog, name="About"):
             discord.ui.TextDisplay(system),
             color=discord.Color.blurple(),
         )
-        links = discord.ui.ActionRow(
+        invites = discord.ui.ActionRow(
             discord.ui.Button(label="Add to server", url=build_invite_url(bot.application_id)),
             discord.ui.Button(label="Add to my apps", url=build_user_install_url(bot.application_id)),
+        )
+        links = discord.ui.ActionRow(
+            *(discord.ui.Button(label=label, url=url) for label, url in site_links(settings.SITE_URL)),
             discord.ui.Button(label="Support", url=settings.SUPPORT_URL),
         )
-        await ctx.respond(view=LayoutView(container, links))
+        await ctx.respond(view=LayoutView(container, invites, links))
 
 
 def setup(bot: DakarBot) -> None:

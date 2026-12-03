@@ -2,7 +2,7 @@ from urllib.parse import parse_qs, urlparse
 
 import pytest
 
-from dakarbot.about import INVITE_PERMISSIONS, build_invite_url, build_user_install_url
+from dakarbot.about import INVITE_PERMISSIONS, build_invite_url, build_user_install_url, site_links
 from dakarbot.polls import PollInputError, parse_answers
 
 
@@ -46,3 +46,15 @@ def test_user_install_url_installs_to_account_with_commands_only():
     assert query["integration_type"] == ["1"]
     assert query["scope"] == ["applications.commands"]
     assert "permissions" not in query
+
+
+def test_site_links_point_at_the_site():
+    assert site_links("https://example.com") == [
+        ("Dashboard", "https://example.com/dashboard"),
+        ("Privacy", "https://example.com/privacy"),
+        ("Terms", "https://example.com/terms"),
+    ]
+
+
+def test_no_site_links_on_localhost():
+    assert site_links("http://localhost:5173") == []

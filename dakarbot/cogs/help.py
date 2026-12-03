@@ -2,6 +2,7 @@
 import discord
 
 from .. import settings
+from ..about import site_links
 from ..bot import EVERYWHERE, DakarBot, DakarCog
 from ..help import SETUP_TIPS, Viewer, build_sections, describe, shows_setup_tips
 from ..ui import LayoutView
@@ -32,7 +33,10 @@ class HelpCog(DakarCog, name="Help"):
             container.add_item(discord.ui.Separator())
             container.add_item(discord.ui.TextDisplay(f"### Setting up\n{SETUP_TIPS}"))
 
-        links = discord.ui.ActionRow(discord.ui.Button(label="Support", url=settings.SUPPORT_URL))
+        links = discord.ui.ActionRow(
+            *(discord.ui.Button(label=label, url=url) for label, url in site_links(settings.SITE_URL)),
+            discord.ui.Button(label="Support", url=settings.SUPPORT_URL),
+        )
         await ctx.respond(view=LayoutView(container, links), ephemeral=True)
 
 
