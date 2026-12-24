@@ -41,7 +41,7 @@ def _channel_or_error_channel(name: str) -> int | None:
 SUGGESTIONS_CHANNEL_ID = _channel_or_error_channel("DAKARBOT_SUGGESTIONS_CHANNEL_ID")
 COMMAND_LOG_CHANNEL_ID = _channel_or_error_channel("DAKARBOT_COMMAND_LOG_CHANNEL_ID")
 
-SUPPORT_URL = os.environ.get("DAKARBOT_SUPPORT_URL", "https://discord.gg/uVzKhQbcbM")
+SUPPORT_URL = os.environ.get("DAKARBOT_SUPPORT_URL", "https://discord.gg/yWhPsCaWr5")
 
 # The dashboard API runs inside the bot when a port is set. CLIENT_ID and CLIENT_SECRET
 # come from the Discord application's OAuth2 page. API_URL is the public address
