@@ -57,6 +57,11 @@ class AboutCog(DakarCog, name="About"):
             discord.ui.TextDisplay(stats),
             discord.ui.Separator(),
             discord.ui.TextDisplay(system),
+            discord.ui.Separator(),
+            discord.ui.TextDisplay(
+                "-# From the makers of DakarBot: [Arexem Hosting](https://hosting.arexem.com), "
+                "cloud servers in Europe for your own bots and sites. Join the waitlist."
+            ),
             color=discord.Color.blurple(),
         )
         invites = discord.ui.ActionRow(
