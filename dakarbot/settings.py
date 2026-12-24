@@ -43,6 +43,14 @@ COMMAND_LOG_CHANNEL_ID = _channel_or_error_channel("DAKARBOT_COMMAND_LOG_CHANNEL
 
 SUPPORT_URL = os.environ.get("DAKARBOT_SUPPORT_URL", "https://discord.gg/yWhPsCaWr5")
 
+# Websites checked every minute from outside their own network. Failed checks and
+# recoveries are posted in the uptime channel (the error channel by default), pinging
+# the role when set.
+UPTIME_URLS = [url.strip() for url in os.environ.get("DAKARBOT_UPTIME_URLS", "").split(",") if url.strip()]
+UPTIME_CHANNEL_ID = _channel_or_error_channel("DAKARBOT_UPTIME_CHANNEL_ID")
+_uptime_role_raw = os.environ.get("DAKARBOT_UPTIME_ROLE_ID")
+UPTIME_ROLE_ID = int(_uptime_role_raw) if _uptime_role_raw else None
+
 # The dashboard API runs inside the bot when a port is set. CLIENT_ID and CLIENT_SECRET
 # come from the Discord application's OAuth2 page. API_URL is the public address
 # Discord redirects back to; SITE_URL is where the web app is served.

@@ -9,6 +9,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## Unreleased
 
 ### Added
+- Uptime checks: the bot checks websites every minute, posts every failed check in a
+  staff channel, and says when a website is back up.
 - Web dashboard: sign in with Discord to manage any server where you have Manage
   Server. It covers log channels, economy, automod, the punishment ladder, protected
   and muted roles, bad words, auto-responses, level rewards, the shop, and browsing,
